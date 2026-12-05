@@ -1,0 +1,543 @@
+<!doctype html>
+<!-- Note: Keep all dashboard text, tooltips, status descriptions, and template copy simple, clear, and developer friendly. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Spec implementation roadmap</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #172033;
+        background: #f4f6fa;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #637087;
+        --line: #dce2ec;
+        --card: #fff;
+        --blue: #2056c7;
+        --green: #18764b;
+        --amber: #946200;
+        --red: #b42318;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        min-width: 320px;
+      }
+
+      header, main {
+        width: min(1180px, calc(100% - 40px));
+        margin-inline: auto;
+      }
+
+      header { padding: 38px 0 24px; }
+
+      .eyebrow {
+        margin: 0 0 8px;
+        color: var(--blue);
+        font-size: .75rem;
+        font-weight: 750;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(1.8rem, 4vw, 2.5rem);
+        letter-spacing: -.04em;
+      }
+
+      .subtitle {
+        max-width: 760px;
+        margin: 10px 0 0;
+        color: var(--ink-muted);
+        line-height: 1.6;
+      }
+
+      .toolbar, .stats, .module-heading, .decision-heading, .decision-meta {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .toolbar {
+        flex-wrap: wrap;
+        margin: 12px 0 22px;
+      }
+
+      .toolbar input, .toolbar select {
+        min-height: 42px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: #fff;
+        color: inherit;
+        font: inherit;
+        padding: 0 12px;
+      }
+
+      .toolbar input { flex: 1 1 260px; }
+      .toolbar select { flex: 0 1 210px; }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        margin: 24px 0;
+      }
+
+      .stat, .module, .notice {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--card);
+        box-shadow: 0 3px 12px rgb(23 32 51 / 4%);
+      }
+
+      .stat { padding: 17px 18px; }
+      .stat strong { display: block; font-size: 1.65rem; }
+      .stat span { color: var(--ink-muted); font-size: .88rem; }
+
+      .notice {
+        margin: 18px 0;
+        padding: 14px 16px;
+        color: #634800;
+        background: #fff7df;
+        line-height: 1.5;
+      }
+
+      #ready-section { margin: 26px 0; }
+      #ready-section h2, #modules-heading { margin: 0 0 12px; }
+      #ready-list { display: flex; flex-wrap: wrap; gap: 9px; }
+      #dependency-graph {
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: #fff;
+        padding: 12px;
+      }
+
+      #dependency-graph svg { display: block; min-width: 100%; }
+      .graph-edge { fill: none; stroke: #9aa6b8; stroke-width: 1.6; }
+      .graph-node { cursor: pointer; }
+      .graph-node rect { fill: #fff; stroke: #8793a7; stroke-width: 1.4; rx: 9; }
+      .graph-node.ready rect { fill: #edf4ff; stroke: #5790ee; }
+      .graph-node.blocked rect { fill: #fff0ef; stroke: #d97770; }
+      .graph-node.complete rect { fill: #e7f6ed; stroke: #56a47a; }
+      .graph-node text { fill: #172033; font-family: inherit; }
+      .graph-node .graph-module { fill: #637087; font-size: 11px; }
+      .graph-node .graph-title { font-size: 12px; font-weight: 700; }
+
+      .ready-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid #b9d1ff;
+        border-radius: 999px;
+        padding: 8px 12px;
+        background: #edf4ff;
+        color: #173d86;
+        text-decoration: none;
+        font-size: .9rem;
+      }
+
+      .module {
+        margin: 14px 0;
+        overflow: hidden;
+      }
+
+      .module-heading {
+        justify-content: space-between;
+        flex-wrap: wrap;
+        padding: 17px 19px;
+        border-bottom: 1px solid var(--line);
+        background: #fafbfe;
+      }
+
+      .module-heading h3 { margin: 0; font-size: 1.08rem; }
+      .module-deps, .muted { color: var(--ink-muted); font-size: .86rem; }
+      .decision-list { padding: 3px 19px 13px; }
+
+      .decision {
+        padding: 17px 0;
+        border-bottom: 1px solid #edf0f5;
+      }
+
+      .decision:last-child { border-bottom: 0; }
+      .decision-heading { justify-content: space-between; flex-wrap: wrap; }
+      .decision-heading h4 { margin: 0; font-size: 1rem; }
+      .decision-id { color: var(--ink-muted); font-weight: 700; }
+
+      .pills { display: flex; flex-wrap: wrap; gap: 7px; }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        min-height: 24px;
+        border-radius: 999px;
+        padding: 3px 9px;
+        background: #edf0f5;
+        color: #4b5668;
+        font-size: .75rem;
+        font-weight: 700;
+      }
+
+      .pill.complete, .pill.verified { color: var(--green); background: #e7f6ed; }
+      .pill.ready { color: var(--blue); background: #eaf1ff; }
+      .pill.blocked, .pill.tests_failing { color: var(--red); background: #ffebe9; }
+      .pill.waiting, .pill.missing_tests { color: var(--amber); background: #fff4d6; }
+
+      .decision-meta {
+        flex-wrap: wrap;
+        margin: 10px 0;
+        color: var(--ink-muted);
+        font-size: .82rem;
+      }
+
+      .prerequisites, .criteria, .questions {
+        margin: 9px 0 0;
+        color: #465166;
+        font-size: .9rem;
+        line-height: 1.55;
+      }
+
+      .prerequisites a { color: var(--blue); }
+      .questions { color: var(--red); }
+      .evidence { margin-top: 8px; }
+      .evidence ul { margin: 5px 0; padding-left: 20px; }
+      .evidence a { color: var(--blue); }
+      .empty { color: var(--ink-muted); font-style: italic; }
+      footer { padding: 26px 0 40px; color: var(--ink-muted); font-size: .82rem; }
+
+      @media (max-width: 720px) {
+        header, main { width: min(100% - 24px, 1180px); }
+        header { padding-top: 26px; }
+        .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+        .module-heading, .decision-list { padding-inline: 13px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <p class="eyebrow">Engineering · Spec-driven delivery</p>
+      <h1>Implementation roadmap</h1>
+      <p class="subtitle">
+        A generated, developer-friendly view of active decisions, prerequisites,
+        open-question blockers, and acceptance-test evidence. The specs remain the
+        source of truth. Keep all language simple, clear, and easy to understand.
+      </p>
+    </header>
+    <main>
+      <div id="mainline-notice" class="notice" hidden></div>
+      <section id="stats" class="stats" aria-label="Roadmap summary"></section>
+      <div class="toolbar" role="search">
+        <input id="search" type="search" placeholder="Search modules, decisions, or criteria" aria-label="Search roadmap">
+        <select id="status-filter" aria-label="Filter by readiness">
+          <option value="">All readiness states</option>
+          <option value="ready">Ready to start</option>
+          <option value="waiting">Waiting on prerequisites</option>
+          <option value="blocked">Blocked by open question</option>
+          <option value="complete">Verified on main</option>
+          <option value="no_active_revision">No active revision</option>
+        </select>
+      </div>
+      <section id="ready-section" aria-labelledby="ready-heading">
+        <h2 id="ready-heading">Ready for parallel work</h2>
+        <div id="ready-list"></div>
+      </section>
+      <section id="graph-section" aria-labelledby="graph-heading">
+        <h2 id="graph-heading">Decision dependency graph</h2>
+        <div id="dependency-graph" role="img" aria-label="Decision dependencies flow from prerequisites to dependent decisions"></div>
+      </section>
+      <section aria-labelledby="modules-heading">
+        <h2 id="modules-heading">Modules and decisions</h2>
+        <div id="modules"></div>
+      </section>
+      <footer id="footer"></footer>
+    </main>
+    <script id="roadmap-data" type="application/json">__ROADMAP_DATA_JSON__</script>
+    <script>
+      (() => {
+        "use strict";
+        const roadmap = JSON.parse(document.getElementById("roadmap-data").textContent);
+        const byId = new Map();
+        roadmap.modules.forEach((module) => module.decisions.forEach((decision) => {
+          byId.set(`${module.slug}:${decision.id}`, { module, decision });
+        }));
+
+        const labels = {
+          complete: "Verified on main",
+          ready: "Ready to start",
+          waiting: "Waiting on prerequisites",
+          blocked: "Blocked by open question",
+          no_active_revision: "No active revision",
+          verified: "Acceptance tests passed",
+          missing_tests: "Acceptance tests missing",
+          tests_failing: "Acceptance tests failing",
+          tests_not_on_ref: "Tests not committed to main",
+          not_run: "Tests not run",
+          not_on_ref: "Not evaluated on main",
+          worktree_dirty: "Uncommitted changes",
+          not_assessed: "Not assessed"
+        };
+
+        const element = (tag, className, text) => {
+          const node = document.createElement(tag);
+          if (className) node.className = className;
+          if (text !== undefined) node.textContent = text;
+          return node;
+        };
+
+        function addPill(parent, value) {
+          parent.append(element("span", `pill ${value}`, labels[value] || value));
+        }
+
+        function addPrerequisites(parent, decision) {
+          const line = element("p", "prerequisites");
+          line.append(document.createTextNode("Depends on: "));
+          if (!decision.prerequisites.length) {
+            line.append(document.createTextNode("None"));
+          } else {
+            decision.prerequisites.forEach((id, index) => {
+              const target = byId.get(id);
+              if (index) line.append(document.createTextNode(", "));
+              if (target) {
+                const link = element("a", "", `${target.module.slug} ${target.decision.id}`);
+                link.href = `#${id.replace(":", "-")}`;
+                line.append(link);
+              } else {
+                line.append(document.createTextNode(id));
+              }
+            });
+          }
+          parent.append(line);
+        }
+
+        function renderGraph() {
+          const items = roadmap.modules.flatMap((module) =>
+            module.decisions.map((decision) => ({ module, decision })));
+          const levels = new Map(items.map(({ module, decision }) =>
+            [`${module.slug}:${decision.id}`, 0]));
+          for (let pass = 0; pass < items.length; pass += 1) {
+            let changed = false;
+            items.forEach(({ module, decision }) => {
+              const id = `${module.slug}:${decision.id}`;
+              const prerequisites = decision.prerequisites.filter((key) => levels.has(key));
+              if (!prerequisites.length) return;
+              const level = Math.max(...prerequisites.map((key) => levels.get(key))) + 1;
+              if (level > levels.get(id)) {
+                levels.set(id, level);
+                changed = true;
+              }
+            });
+            if (!changed) break;
+          }
+
+          const columns = new Map();
+          items.forEach((item) => {
+            const level = levels.get(`${item.module.slug}:${item.decision.id}`);
+            if (!columns.has(level)) columns.set(level, []);
+            columns.get(level).push(item);
+          });
+          const maxLevel = Math.max(0, ...columns.keys());
+          const maxRows = Math.max(1, ...[...columns.values()].map((column) => column.length));
+          const width = (maxLevel + 1) * 280 + 24;
+          const height = Math.max(250, maxRows * 92 + 28);
+          const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+          svg.setAttribute("width", String(width));
+          svg.setAttribute("height", String(height));
+          const positions = new Map();
+          columns.forEach((column, level) => column.forEach((item, row) => {
+            positions.set(`${item.module.slug}:${item.decision.id}`, {
+              x: 16 + level * 280,
+              y: 14 + row * 92
+            });
+          }));
+
+          const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+          const marker = document.createElementNS("http://www.w3.org/2000/svg", "marker");
+          marker.setAttribute("id", "dependency-arrow");
+          marker.setAttribute("viewBox", "0 0 10 10");
+          marker.setAttribute("refX", "9");
+          marker.setAttribute("refY", "5");
+          marker.setAttribute("markerWidth", "6");
+          marker.setAttribute("markerHeight", "6");
+          marker.setAttribute("orient", "auto-start-reverse");
+          const arrow = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          arrow.setAttribute("d", "M 0 0 L 10 5 L 0 10 z");
+          arrow.setAttribute("fill", "#9aa6b8");
+          marker.append(arrow);
+          defs.append(marker);
+          svg.append(defs);
+
+          items.forEach(({ module, decision }) => {
+            const targetId = `${module.slug}:${decision.id}`;
+            const target = positions.get(targetId);
+            decision.prerequisites.forEach((prerequisiteId) => {
+              const source = positions.get(prerequisiteId);
+              if (!source || !target) return;
+              const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+              const startX = source.x + 226;
+              const endX = target.x;
+              const startY = source.y + 32;
+              const endY = target.y + 32;
+              const bend = Math.max(36, (endX - startX) / 2);
+              path.setAttribute("d", `M ${startX} ${startY} C ${startX + bend} ${startY}, ${endX - bend} ${endY}, ${endX} ${endY}`);
+              path.setAttribute("class", "graph-edge");
+              path.setAttribute("marker-end", "url(#dependency-arrow)");
+              svg.append(path);
+            });
+          });
+
+          items.forEach(({ module, decision }) => {
+            const id = `${module.slug}:${decision.id}`;
+            const position = positions.get(id);
+            const anchor = document.createElementNS("http://www.w3.org/2000/svg", "a");
+            anchor.setAttribute("href", `#${id.replace(":", "-")}`);
+            anchor.setAttribute("aria-label", `${module.slug} ${decision.id}: ${decision.title}`);
+            const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            group.setAttribute("class", `graph-node ${decision.readiness}`);
+            group.setAttribute("transform", `translate(${position.x}, ${position.y})`);
+            const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            rect.setAttribute("width", "226");
+            rect.setAttribute("height", "64");
+            group.append(rect);
+            const moduleText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            moduleText.setAttribute("x", "10");
+            moduleText.setAttribute("y", "21");
+            moduleText.setAttribute("class", "graph-module");
+            moduleText.textContent = module.slug;
+            const titleText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            titleText.setAttribute("x", "10");
+            titleText.setAttribute("y", "43");
+            titleText.setAttribute("class", "graph-title");
+            const title = `${decision.id} · ${decision.title}`;
+            titleText.textContent = title.length > 31 ? `${title.slice(0, 28)}…` : title;
+            group.append(moduleText, titleText);
+            anchor.append(group);
+            svg.append(anchor);
+          });
+          document.getElementById("dependency-graph").replaceChildren(svg);
+        }
+
+        function renderDecision(module, decision) {
+          const article = element("article", "decision");
+          article.id = `${module.slug}-${decision.id}`;
+          article.dataset.readiness = decision.readiness;
+          const heading = element("div", "decision-heading");
+          heading.append(element("h4", "", `${decision.id}: ${decision.title}`));
+          const pills = element("div", "pills");
+          addPill(pills, decision.readiness);
+          addPill(pills, decision.evidence_status);
+          heading.append(pills);
+          article.append(heading);
+
+          const meta = element("div", "decision-meta");
+          meta.append(element("span", "", decision.revision
+            ? `Active ${decision.revision}${decision.revision_date ? ` · ${decision.revision_date}` : ""}`
+            : "No active revision"));
+          if (decision.evidence_commit) {
+            meta.append(element("span", "", `Mainline commit ${decision.evidence_commit.slice(0, 7)}`));
+          }
+          if (decision.evidence_date) {
+            meta.append(element("span", "", `Evidence commit ${decision.evidence_date}`));
+          }
+          if (decision.evidence_author) {
+            meta.append(element("span", "", `Commit author ${decision.evidence_author}`));
+          }
+          article.append(meta);
+
+          addPrerequisites(article, decision);
+          if (decision.acceptance_criteria) {
+            article.append(element("p", "criteria", `Acceptance: ${decision.acceptance_criteria}`));
+          }
+          if (decision.open_questions.length) {
+            article.append(element("p", "questions", `Blocking questions: ${decision.open_questions.join(", ")}`));
+          }
+          if (decision.evidence_tests.length) {
+            const evidence = element("div", "evidence muted", "Test evidence:");
+            const list = element("ul");
+            decision.evidence_tests.forEach((path) => list.append(element("li", "", path)));
+            evidence.append(list);
+            article.append(evidence);
+          } else if (decision.revision) {
+            article.append(element("p", "questions", "No decision-specific test evidence found. Use test_<decision>_<revision>*.py in the module's owned test directory."));
+          }
+          return article;
+        }
+
+        function render() {
+          const query = document.getElementById("search").value.trim().toLowerCase();
+          const state = document.getElementById("status-filter").value;
+          const modulesNode = document.getElementById("modules");
+          const readyNode = document.getElementById("ready-list");
+          modulesNode.replaceChildren();
+          readyNode.replaceChildren();
+
+          const allDecisions = roadmap.modules.flatMap((module) =>
+            module.decisions.map((decision) => ({ module, decision })));
+          allDecisions.filter(({ module, decision }) => decision.readiness === "ready")
+            .forEach(({ module, decision }) => {
+              const link = element("a", "ready-link", `${module.slug} · ${decision.id} ${decision.title}`);
+              link.href = `#${module.slug}-${decision.id}`;
+              readyNode.append(link);
+            });
+          if (!readyNode.childElementCount) {
+            readyNode.append(element("span", "empty", "No decisions are currently unblocked."));
+          }
+
+          roadmap.modules.forEach((module) => {
+            const matching = module.decisions.filter((decision) => {
+              const searchable = `${module.slug} ${module.title} ${decision.id} ${decision.title} ${decision.acceptance_criteria}`.toLowerCase();
+              return (!query || searchable.includes(query)) && (!state || decision.readiness === state);
+            });
+            if (!matching.length) return;
+            const section = element("section", "module");
+            const heading = element("div", "module-heading");
+            heading.append(element("h3", "", module.title));
+            heading.append(element("span", "module-deps", module.dependencies.length
+              ? `Module dependencies: ${module.dependencies.join(", ")}`
+              : "No module dependencies"));
+            section.append(heading);
+            const list = element("div", "decision-list");
+            matching.forEach((decision) => list.append(renderDecision(module, decision)));
+            section.append(list);
+            modulesNode.append(section);
+          });
+          if (!modulesNode.childElementCount) {
+            modulesNode.append(element("p", "empty", "No decisions match these filters."));
+          }
+        }
+
+        const { stats } = roadmap;
+        [
+          ["Verified on main", stats.verified],
+          ["Remaining", stats.remaining],
+          ["Ready to start", stats.ready],
+          ["Blocked", stats.blocked]
+        ].forEach(([label, value]) => {
+          const card = element("div", "stat");
+          card.append(element("strong", "", String(value)), element("span", "", label));
+          document.getElementById("stats").append(card);
+        });
+
+        if (!roadmap.onRef || !roadmap.worktreeClean) {
+          const notice = document.getElementById("mainline-notice");
+          notice.hidden = false;
+          notice.textContent = !roadmap.onRef
+            ? `This dashboard was generated from a checkout other than ${roadmap.ref}. Completion is not represented as merged-to-main proof.`
+            : "This checkout has uncommitted changes. Completion is not represented as merged-to-main proof.";
+        }
+
+        document.getElementById("search").addEventListener("input", render);
+        document.getElementById("status-filter").addEventListener("change", render);
+        renderGraph();
+        document.getElementById("footer").textContent =
+          `Generated ${roadmap.generatedAt} · Evidence ref: ${roadmap.ref}. “Verified on main” means the active revision has decision-specific tests and those tests passed in a clean checkout. In-progress ownership is not inferred by this view.`;
+        render();
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,278 @@
+#!/usr/bin/env python3
+"""Validate module decision, open-question, and changed-path scope."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+MODULES_DIR = ROOT / "specs" / "modules"
+DECISION_RE = re.compile(r"^###\s+(D-\d+):", re.MULTILINE)
+ACTIVE_REVISION_RE = re.compile(r"^-\s+\*\*r\d+[^\n]*\[Active\]", re.MULTILINE)
+ACTIVE_REVISION_ID_RE = re.compile(
+    r"^-\s+\*\*(r\d+)[^\n]*\[Active\]", re.MULTILINE
+)
+MODULES_RE = re.compile(
+    r"(?:\|\s*Modules:\*\*|\*\*Modules:\*\*)\s*([^|]+)"
+)
+
+
+@dataclass(frozen=True)
+class ModuleContract:
+    dependencies: tuple[str, ...]
+    owned_paths: tuple[str, ...]
+    decisions: dict[str, bool]
+    active_revisions: dict[str, str | None]
+    has_acceptance_criteria: dict[str, bool]
+
+
+def parse_module_contract(path: Path) -> ModuleContract:
+    text = path.read_text(encoding="utf-8")
+    dependency_match = re.search(r"^- \*\*Depends On:\*\*(.*)$", text, re.MULTILINE)
+    dependencies = (
+        tuple(re.findall(r"`([a-z0-9-]+)`", dependency_match.group(1)))
+        if dependency_match
+        else ()
+    )
+
+    owned_match = re.search(r"^- \*\*Owned Paths:\*\*(.*)$", text, re.MULTILINE)
+    owned_paths = (
+        tuple(
+            path.strip().strip("`")
+            for path in owned_match.group(1).split(",")
+            if path.strip()
+        )
+        if owned_match
+        else ()
+    )
+
+    decision_matches = list(DECISION_RE.finditer(text))
+    decisions: dict[str, bool] = {}
+    active_revisions: dict[str, str | None] = {}
+    acceptance_criteria: dict[str, bool] = {}
+    for index, match in enumerate(decision_matches):
+        end = (
+            decision_matches[index + 1].start()
+            if index + 1 < len(decision_matches)
+            else len(text)
+        )
+        decision_text = text[match.end():end]
+        active_match = ACTIVE_REVISION_ID_RE.search(decision_text)
+        decisions[match.group(1)] = bool(active_match)
+        active_revisions[match.group(1)] = (
+            active_match.group(1) if active_match else None
+        )
+        acceptance_criteria[match.group(1)] = bool(
+            re.search(r"^\s*-\s+\*\*Acceptance Criteria:\*\*", decision_text, re.MULTILINE)
+        )
+    return ModuleContract(
+        dependencies, owned_paths, decisions, active_revisions, acceptance_criteria
+    )
+
+
+def blocking_modules(path: Path) -> set[str]:
+    text = path.read_text(encoding="utf-8")
+    blocking = re.search(
+        r"^## Blocking\b(.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL
+    )
+    if not blocking:
+        return set()
+    modules: set[str] = set()
+    for match in MODULES_RE.finditer(blocking.group(1)):
+        modules.update(re.findall(r"`([a-z0-9-]+)`", match.group(1)))
+    return modules
+
+
+def changed_files(base: str, root: Path = ROOT) -> list[str]:
+    def git(*args: str) -> list[str]:
+        result = subprocess.run(
+            ["git", *args],
+            cwd=root,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        return [line for line in result.stdout.splitlines() if line]
+
+    paths = set(
+        git("diff", "--name-only", "--diff-filter=ACMRTD", f"{base}...HEAD")
+    )
+    paths.update(git("diff", "--name-only", "--diff-filter=ACMRTD", "HEAD"))
+    paths.update(git("ls-files", "--others", "--exclude-standard"))
+    return sorted(paths)
+
+
+def path_is_allowed(path: str, prefixes: tuple[str, ...]) -> bool:
+    normalized = path.replace("\\", "/")
+    normalized = normalized.removeprefix("./")
+    normalized = normalized.lstrip("/")
+    return any(
+        normalized == prefix.rstrip("/")
+        or normalized.startswith(prefix.rstrip("/") + "/")
+        for prefix in prefixes
+    )
+
+
+def validate(
+    module: str,
+    decision: str,
+    paths: list[str],
+    extra_allowed: tuple[str, ...] = (),
+) -> list[str]:
+    spec_path = MODULES_DIR / module / "spec.md"
+    if not spec_path.is_file():
+        return [f"Unknown module or missing spec: {module}"]
+
+    contract = parse_module_contract(spec_path)
+    errors: list[str] = []
+    if not contract.owned_paths:
+        errors.append(f"No Owned Paths are defined in {spec_path.relative_to(ROOT)}")
+    if decision not in contract.decisions:
+        errors.append(f"{decision} is not defined in {spec_path.relative_to(ROOT)}")
+    elif not contract.decisions[decision]:
+        errors.append(f"{decision} has no [Active] revision")
+    elif not contract.has_acceptance_criteria.get(decision, False):
+        errors.append(f"{decision} has no Acceptance Criteria")
+
+    affected_modules = {module, *contract.dependencies}
+    unresolved = sorted(
+        affected_modules
+        & blocking_modules(ROOT / "specs" / "OPEN_QUESTIONS.md")
+    )
+    if unresolved:
+        errors.append(
+            "Blocking open questions affect: " + ", ".join(unresolved)
+        )
+
+    allowed = (
+        *contract.owned_paths,
+        f"specs/modules/{module}/spec.md",
+        "specs/OPEN_QUESTIONS.md",
+        *extra_allowed,
+    )
+    for path in paths:
+        if not path_is_allowed(path, allowed):
+            errors.append(f"Changed path is outside owned/approved paths: {path}")
+
+    active_revision = contract.active_revisions.get(decision)
+    test_directory = next(
+        (
+            path.rstrip("/")
+            for path in contract.owned_paths
+            if path.startswith("backend/tests/") and path.endswith("/")
+        ),
+        None,
+    )
+    if active_revision and test_directory:
+        test_directory_prefix = test_directory + "/"
+        implementation_changed = any(
+            path_is_allowed(path, contract.owned_paths)
+            and not path.replace("\\", "/").startswith("backend/tests/")
+            for path in paths
+        )
+        decision_number = decision.lower().replace("-", "")
+        revision_number = active_revision.removeprefix("r")
+        expected_prefix = f"test_{decision_number}_r{revision_number}"
+        has_decision_test = any(
+            path.replace("\\", "/").startswith(test_directory_prefix)
+            and Path(path).name.startswith(expected_prefix)
+            and Path(path).suffix == ".py"
+            for path in paths
+        )
+        if implementation_changed and not has_decision_test:
+            errors.append(
+                "Implementation changes must include an acceptance test in "
+                f"{test_directory_prefix}{expected_prefix}*.py"
+            )
+    return errors
+
+
+def decision_from_pr_event(event_path: Path) -> tuple[str, str]:
+    try:
+        event = json.loads(event_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ValueError(f"Cannot read GitHub pull request event: {error}") from error
+    body = event.get("pull_request", {}).get("body") or ""
+    matches = re.findall(
+        r"(?m)^\s*Spec-Decision:\s*([a-z0-9-]+)\s*:\s*(D-\d+)\s*$",
+        body,
+    )
+    if len(matches) != 1:
+        raise ValueError(
+            "Pull request body must contain exactly one line in the form "
+            "`Spec-Decision: <module-slug>:<D-ID>`."
+        )
+    return matches[0]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--module",
+        choices=sorted(path.name for path in MODULES_DIR.iterdir() if path.is_dir()),
+        help="Target module slug",
+    )
+    parser.add_argument("--decision", help="Decision ID, for example D-01")
+    parser.add_argument(
+        "--from-pr-event",
+        action="store_true",
+        help="Read Spec-Decision metadata from GITHUB_EVENT_PATH",
+    )
+    parser.add_argument(
+        "--base", default="main", help="Git comparison base (default: main)"
+    )
+    parser.add_argument(
+        "--allow-path",
+        action="append",
+        default=[],
+        help="Additional approved path prefix; may be supplied more than once",
+    )
+    args = parser.parse_args()
+
+    try:
+        if args.from_pr_event:
+            if args.module or args.decision:
+                parser.error("--from-pr-event cannot be combined with --module/--decision")
+            event_path_value = os.environ.get("GITHUB_EVENT_PATH")
+            if not event_path_value:
+                raise ValueError("GITHUB_EVENT_PATH is not set")
+            event_path = Path(event_path_value)
+            module, decision = decision_from_pr_event(event_path)
+        else:
+            if not args.module or not args.decision:
+                parser.error("--module and --decision are required without --from-pr-event")
+            module, decision = args.module, args.decision
+
+        if module not in {path.name for path in MODULES_DIR.iterdir() if path.is_dir()}:
+            raise ValueError(f"Unknown module: {module}")
+        paths = changed_files(args.base)
+        errors = validate(module, decision, paths, tuple(args.allow_path))
+    except (OSError, subprocess.CalledProcessError) as error:
+        print(f"spec_gate: {error}", file=sys.stderr)
+        return 2
+    except ValueError as error:
+        print(f"spec_gate: {error}", file=sys.stderr)
+        return 2
+
+    if errors:
+        print("Spec gate failed:")
+        for error in errors:
+            print(f"- {error}")
+        return 1
+
+    print(
+        f"Spec gate passed for {module} {decision} "
+        f"({len(paths)} changed paths)."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,45 @@
+name: Spec roadmap
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "specs/**"
+      - "backend/**"
+      - "frontend/**"
+      - "scripts/**"
+      - "AGENTS.md"
+      - ".agents/skills/implement-spec/**"
+      - ".github/workflows/spec-roadmap.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Install backend development dependencies
+        run: python -m pip install -e "backend[dev]"
+      - name: Verify acceptance tests
+        env:
+          PYTHONPATH: backend
+        run: python -m pytest
+      - name: Generate standalone dashboard
+        run: python scripts/generate_roadmap.py --ref main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spec-roadmap-${{ github.sha }}
+          path: specs/dashboard.html
+          if-no-files-found: error
+          retention-days: 30
