@@ -51,6 +51,37 @@ Tell me your role (or reply with **1, 2, 3, 4, or 5**), and I'll arm you with th
 
 ---
 
+## Intent-Based Skill Routing Protocol (MANDATORY)
+
+Developers may not know the names of specific skills or whether a skill exists. When a prompt indicates an intent without naming a skill, **DO NOT** ask the developer to name the skill or rephrase. **ALWAYS automatically map their intent to the nearest project skill and execute its workflow immediately.**
+
+Briefly inform the developer: `Detected intent: <Intent>. Activating skill: <skill-name>.`
+
+| User Intent / Phrases | Target Skill | Primary Workflow |
+|---|---|---|
+| "Implement X", "Code decision D-XX", "Build module Y", "Start coding" | `implement-spec` | Read contracts, check gates & scope, write code + `test_dXX_rY*.py`, run spec gate. |
+| "Change how X works", "Update spec for Y", "Revise decision", "Add rule" | `revise-spec` | Append new active revision `r<N+1>` with reason & acceptance criteria, supersede old revision. |
+| "What should I do next?", "Show roadmap", "Check progress", "Refresh dashboard" | `refresh-roadmap` | Run `./scripts/dev.sh roadmap` to update `specs/dashboard.html` and check readiness. |
+| "Resolve OQ-XX", "Answer question", "Fix blocker for time-logs/policy" | `resolve-open-question` | Update affected module specs with decision, remove from `OPEN_QUESTIONS.md`. |
+| "Ingest notes", "Meeting transcript", "Update specs from discussion" | `ingest-notes` | Extract proposed decisions, revisions, or open questions from discussion transcripts. |
+| "Ready to PR", "Check DoD", "Verify my changes", "Can I commit?" | `pre-pr-check` | Verify test evidence file, run `./scripts/dev.sh verify <module> <d-id>`. |
+| "Add new module", "Create feature module Z", "Scaffold module" | `scaffold-module` | Scaffold module spec, backend/frontend directories, and link dependencies in `specs/SPEC.md`. |
+| "Create HR workflow", "Author compliance playbook", "Add dynamic HR rule" | `author-hr-skill` | Author Markdown playbook in `hr_skills` schema with role scope, HITL gate, and deterministic tools. |
+
+## Deterministic Command Execution Protocol (MANDATORY)
+
+To prevent runtime errors, environment mismatches, and broken test imports, **ALWAYS** follow these deterministic rules:
+
+1. **Virtual Environment First:** Never run bare global `python3` or global `pytest`. Always use the project virtual environment at `./.venv/bin/python`, `./.venv/bin/pytest`, and `./.venv/bin/ruff` (or the unified runner `./scripts/dev.sh`).
+2. **Unified Runner (`./scripts/dev.sh`):**
+   - Run tests: `./scripts/dev.sh test` (or pass pytest flags: `./scripts/dev.sh test -k test_name`)
+   - Run linter: `./scripts/dev.sh lint`
+   - Run scope gate: `./scripts/dev.sh gate <module-slug> <decision-id>`
+   - Regenerate roadmap: `./scripts/dev.sh roadmap`
+   - All-in-one verification: `./scripts/dev.sh verify <module-slug> <decision-id>`
+3. **Dual-Root PYTHONPATH:** The project requires both `backend/` and repository root `.` in `PYTHONPATH` so that `import app` and `import scripts` both resolve cleanly. `pytest.ini`, `backend/pyproject.toml`, and `./scripts/dev.sh` configure this automatically.
+4. **Clean Worktree for Evidence:** `generate_roadmap.py` reports `worktree_dirty` if uncommitted changes exist. For mainline evidence, worktree must be clean.
+
 ## Core Engineering & Spec Governance Invariants
 - **Identity Security:** `user_id`, `role`, and `department_id` come ONLY from verified JWTs passed to LangGraph config. Never trust identity in prompt text.
 - **Deterministic HR Data:** The model must not invent schema, perform authorization, or calculate HR metrics (attendance, balances, scores).

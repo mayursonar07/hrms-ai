@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -226,6 +227,15 @@ def tests_tracked_on_ref(test_files: list[Path], ref: str) -> bool:
 def run_evidence_tests(test_files: list[Path]) -> bool:
     with tempfile.TemporaryDirectory(prefix="spec-roadmap-") as directory:
         report_path = Path(directory) / "junit.xml"
+        env = os.environ.copy()
+        existing = env.get("PYTHONPATH", "")
+        backend_path = str(ROOT / "backend")
+        root_path = str(ROOT)
+        env["PYTHONPATH"] = (
+            f"{backend_path}:{root_path}:{existing}".strip(":")
+            if existing
+            else f"{backend_path}:{root_path}"
+        )
         result = subprocess.run(
             [
                 sys.executable,
@@ -236,6 +246,7 @@ def run_evidence_tests(test_files: list[Path]) -> bool:
                 *(str(path.relative_to(ROOT)) for path in test_files),
             ],
             cwd=ROOT,
+            env=env,
             check=False,
         )
         if result.returncode != 0 or not report_path.is_file():

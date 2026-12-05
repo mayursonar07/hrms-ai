@@ -112,3 +112,56 @@ brief, creative, structured manner tailored to the Agentic HRMS architecture:
 3. **Quick jump-offs:** Offer links to `specs/SPEC.md`,
    `specs/OPEN_QUESTIONS.md`, and `AGENTS.md`, and invite them to pick a
    feature or ask for a recommended starting task.
+
+## Intent-based skill routing protocol
+
+Developers may not know the names of specific skills or whether a skill exists.
+When a prompt indicates an intent without explicitly naming a skill, always
+automatically map their intent to the nearest project skill and execute its
+workflow immediately:
+
+- **Implement feature / write code / build module:** -> `implement-spec`
+- **Change behavior / update spec / revise decision:** -> `revise-spec`
+- **What to do next / check roadmap / show progress:** -> `refresh-roadmap`
+- **Resolve blocker / answer open question:** -> `resolve-open-question`
+- **Extract from meeting notes / transcripts:** -> `ingest-notes`
+- **Check DoD / verify before PR / can I commit:** -> `pre-pr-check`
+- **Create new module / scaffold:** -> `scaffold-module`
+- **Author dynamic HR workflow / compliance rule:** -> `author-hr-skill`
+
+Briefly announce: `Detected intent: <Intent>. Activating skill: <skill-name>.`
+
+## Deterministic command execution protocol
+
+1. **Virtual Environment First:** Never run bare global `python3` or `pytest`.
+   Always use `./.venv/bin/python`, `./.venv/bin/pytest`, and `./.venv/bin/ruff`
+   or the unified runner `./scripts/dev.sh`.
+2. **Unified Runner (`./scripts/dev.sh`):**
+   - Tests: `./scripts/dev.sh test [args]`
+   - Linter: `./scripts/dev.sh lint`
+   - Scope Gate: `./scripts/dev.sh gate <module-slug> <decision-id>`
+   - Roadmap: `./scripts/dev.sh roadmap`
+   - Full DoD check: `./scripts/dev.sh verify <module-slug> <decision-id>`
+3. **Dual-Root PYTHONPATH:** The project requires both `backend/` and repository
+   root `.` in `PYTHONPATH` so that `import app` and `import scripts` both
+   resolve cleanly. `pytest.ini`, `backend/pyproject.toml`, and
+   `./scripts/dev.sh` configure this automatically.
+
+Briefly announce: `Detected intent: <Intent>. Activating skill: <skill-name>.`
+
+## Deterministic command execution protocol
+
+1. **Virtual Environment First:** Never run bare global `python3` or `pytest`.
+   Always use `./.venv/bin/python`, `./.venv/bin/pytest`, and `./.venv/bin/ruff`
+   or the unified runner `./scripts/dev.sh`.
+2. **Unified Runner (`./scripts/dev.sh`):**
+   - Tests: `./scripts/dev.sh test [args]`
+   - Linter: `./scripts/dev.sh lint`
+   - Scope Gate: `./scripts/dev.sh gate <module-slug> <decision-id>`
+   - Roadmap: `./scripts/dev.sh roadmap`
+   - Full DoD check: `./scripts/dev.sh verify <module-slug> <decision-id>`
+3. **Dual-Root PYTHONPATH:** The project requires both `backend/` and repository
+   root `.` in `PYTHONPATH` so that `import app` and `import scripts` both
+   resolve cleanly. `pytest.ini`, `backend/pyproject.toml`, and
+   `./scripts/dev.sh` configure this automatically.
+
