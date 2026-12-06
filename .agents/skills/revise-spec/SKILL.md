@@ -11,8 +11,8 @@ Use this workflow whenever a change alters product behavior, modifies module bou
 
 ## 1. Pre-Flight Verification
 
-1. Read `specs/SPEC.md`, `specs/OPEN_QUESTIONS.md`, and the target module's `specs/modules/<module-slug>/spec.md`.
-2. Check for blocking open questions affecting this module or its dependencies.
+1. Run `./scripts/dev.sh context <module-slug> <D-ID>` for the decision, owned paths, dependencies and applicable open questions. Open the full `spec.md` only when adding a new decision or reviewing the whole module.
+2. Check the output for blocking open questions affecting this module or its dependencies.
    - If a blocking question exists in `specs/OPEN_QUESTIONS.md`, stop and resolve it first using the `resolve-open-question` workflow.
 3. Determine whether this is a **new decision** or a **revision to an existing decision**.
 

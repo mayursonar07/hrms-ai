@@ -7,8 +7,10 @@ description: Implement an active module decision with open-question, dependency,
 
 When asked to implement a module or decision:
 
-1. Read `specs/SPEC.md`, `specs/OPEN_QUESTIONS.md`, and the target module's
-   `spec.md`, including every module listed in `Depends On`.
+1. Run `./scripts/dev.sh context <module-slug> <D-ID>`. It prints the active
+   revision, owned paths, dependency status, the decision text and the
+   open questions that apply. Read `specs/SPEC.md` or other files only if
+   this output is not enough. If it prints `STOP`, go to step 2.
 2. Stop if a blocking open question affects the target module or a dependency.
    Ask for resolution before changing code.
 3. Compare required interfaces, database contracts, and shared helpers with
@@ -22,9 +24,10 @@ When asked to implement a module or decision:
    in a separate spec PR merged first or in this implementation PR before the
    code change. Keep the PR's `Spec-Decision: <module-slug>:<D-ID>` metadata
    accurate.
-5. Implement and verify the change. Run the relevant tests, `ruff check .`,
-   frontend type-check/build when applicable, and
-   `python scripts/spec_gate.py --module <module> --decision <D-ID>`.
+5. Implement and verify the change. Create missing test directories first.
+   Run `./scripts/dev.sh db-up` once if tests need PostgreSQL, then
+   `./scripts/dev.sh verify <module> <D-ID>` (lint, tests, scope gate in one
+   call). Also run the frontend type-check/build when applicable.
 6. Report changed behavior, tests run, and any unresolved limitations.
 
 Decision acceptance tests use
