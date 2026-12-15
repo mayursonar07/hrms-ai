@@ -2,7 +2,7 @@
 
 - **Status:** Active
 - **Depends On:** None
-- **Owned Paths:** `scripts/generate_roadmap.py`, `scripts/templates/`, `scripts/spec_gate.py`, `backend/tests/spec_roadmap/`, `backend/tests/test_spec_gate.py`, `.github/workflows/`, `.github/pull_request_template.md`, `AGENTS.md`, `.agents/skills/`, `README.md`, `specs/SPEC.md`, `.gitignore`
+- **Owned Paths:** `scripts/generate_roadmap.py`, `scripts/templates/`, `scripts/spec_gate.py`, `scripts/spec_context.py`, `scripts/dev.sh`, `backend/tests/spec_roadmap/`, `backend/tests/test_spec_gate.py`, `.github/workflows/`, `.github/pull_request_template.md`, `.github/copilot-instructions.md`, `.claude/skills`, `AGENTS.md`, `.agents/skills/`, `README.md`, `specs/SPEC.md`, `.gitignore`
 
 ## Decisions & Revisions
 
@@ -30,3 +30,17 @@
     blockers, changed-path scope, and a decision/revision-specific test file
     for implementation changes; tests cover parsing, evidence selection, and
     safe JSON embedding.
+
+### D-02: Developer Spec Context and Commands
+
+- **r1 (2026-12-14) [Active]:** Provide a development command that shows a
+  decision, its active revision, owned paths, dependencies, and relevant open
+  questions. It reports blockers but does not replace the spec scope gate.
+  The shared development runner also offers setup and local test database
+  commands.
+  - **Reason:** Make the information and commands needed for spec-driven work
+    easier to find and use.
+  - **Acceptance Criteria:** The context command reports the requested active
+    decision and dependency information, returns a nonzero status for a
+    relevant blocker or an unknown module or decision, and ignores unrelated
+    blockers. The development runner exposes this command.
