@@ -68,7 +68,7 @@
     A missing ref or failed snapshot is reported as an error; skipped tests
     are not shown as a verified count. Tests cover dirty checkouts, different
     revisions, unavailable refs, and skipped evidence.
-- **r5 (2026-12-16) [Active]:** Keep r4 behavior. Use the same selected-ref
+- **r5 (2026-12-16) [Superseded]:** Keep r4 behavior. Use the same selected-ref
   evidence for the summary, dependency graph, verified filter, and mainline
   status badges. Keep local readiness and local revisions clearly separate.
   - **Reason:** Verified decisions must look verified throughout the dashboard
@@ -81,6 +81,18 @@
     evidence is never marked verified. Different local revisions and blockers
     remain visible and clearly labeled. Tests cover these cases and the
     selected ref need not be named `main`.
+- **r6 (2026-12-16) [Active]:** Keep r5 behavior. The dashboard story and
+  role explanations use the job roles from `auth-rbac` D-01 r2 instead of
+  `employee`, `manager`, and `hr_admin`. It explains that everyone is an
+  employee who can hold several job roles, names the roles and their scope
+  (including that `ceo`, `hr_head`, and `engineering_head` have a single
+  holder, only the `ceo` assigns roles, and `hr_staff` reads only attendance
+  and leave), and still says database roles and permissions are not checked.
+  - **Reason:** The old role list no longer matches the approved access model.
+  - **Acceptance Criteria:** The dashboard names the new job roles, their
+    story tasks and scope, and no longer names `manager` or `hr_admin` as
+    roles. It shows the identity decision's current evidence. Tests cover
+    these explanations and the r5 evidence cases.
 
 ### D-02: Developer Spec Context and Commands
 

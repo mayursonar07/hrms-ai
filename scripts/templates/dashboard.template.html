@@ -326,7 +326,7 @@
           <div>
             <p class="eyebrow">A possible hero workflow</p>
             <h2 id="story-heading">From attendance to an informed HR action</h2>
-            <p class="story-copy">Follow an employee, a manager, and HR as attendance becomes a grounded report and, when needed, a human-approved action.</p>
+            <p class="story-copy">Follow an employee, an engineering manager, and HR as attendance becomes a grounded report and, when needed, a human-approved action.</p>
           </div>
           <div id="story-summary" class="story-summary" aria-live="polite"></div>
         </div>
@@ -334,13 +334,16 @@
           <p class="story-note">This is an illustrative journey, not a claim that the full experience exists. Progress counts linked decisions verified on the selected ref, not features or end-to-end testing. Step details and blockers reflect this checkout. Unverified does not necessarily mean unimplemented.</p>
           <section class="story-roles" aria-labelledby="story-roles-heading">
             <h3 id="story-roles-heading">People and roles needed for this story</h3>
-            <p>The identity spec defines these roles for the employee directory. They are requirements, not proof that role records or access rules already exist in the database.</p>
+            <p>The identity spec defines these job roles. Everyone is an employee, and one person can hold several job roles. They are requirements, not proof that role records or access rules already exist in the database.</p>
             <ul>
-              <li><code>employee</code> — signs in and records their own attendance; edits are subject to the seven-day limit.</li>
-              <li><code>manager</code> — signs in and approves or rejects attendance only for authorized direct reports.</li>
-              <li><code>hr_admin</code> — uses explicitly authorized HR scope for reports and may override an employee's edit limit when authorized.</li>
+              <li><code>software_developer</code> and <code>software_tester</code> — sign in and record their own attendance; edits are subject to the seven-day limit.</li>
+              <li><code>engineering_manager</code> — approves or rejects attendance and leave only for authorized direct reports.</li>
+              <li><code>engineering_head</code> — approves for engineering managers and everyone under them. Only one person holds this role.</li>
+              <li><code>hr_staff</code> — reads attendance and leave for all employees; no salary, performance, or write access.</li>
+              <li><code>hr_head</code> — reads and writes HR data for all employees, with every action audited. Only one person holds this role.</li>
+              <li><code>ceo</code> — sees and approves everything, and is the only role that assigns or removes job roles. Only one person holds this role.</li>
             </ul>
-            <p>For an agent-proposed action, the approver must be authorized for that action. The spec does not define a separate <code>approver</code> role or say every manager or HR admin can approve every action. The agent acts through scoped tools; it is not the human approver.</p>
+            <p>For an agent-proposed action, the approver must be authorized for that action. The spec does not define a separate <code>approver</code> role or say every manager or head can approve every action. The agent acts through scoped tools; it is not the human approver.</p>
             <p>The offline dashboard does not connect to the database, so it cannot check role rows, assignments, or actual permissions.</p>
             <div id="story-role-evidence" class="story-links" aria-label="Identity decision evidence"></div>
           </section>
@@ -436,27 +439,27 @@
         // These references describe one illustrative journey, not all product work.
         const story = [
           {
-            actor: "employee / manager / hr_admin · Sign in",
+            actor: "Any job role · Sign in",
             title: "Start with a trusted identity",
-            description: "Each person signs in. The system uses verified identity, their role, and organization relationships to decide what they can access.",
+            description: "Each person signs in. The system uses verified identity, their job roles, and organization relationships to decide what they can access.",
             decisions: ["auth-rbac:D-01", "auth-rbac:D-02"]
           },
           {
-            actor: "Employee · Record attendance",
+            actor: "Software developer / tester · Record attendance",
             title: "Capture the working day",
             description: "The employee records check-in, check-out, and work mode against their own record.",
             decisions: ["time-logs:D-01"]
           },
           {
-            actor: "Manager · Review",
+            actor: "Engineering manager / head · Review",
             title: "Review the team's entries",
-            description: "A manager approves or rejects entries for authorized direct reports; edit limits and HR overrides are enforced.",
+            description: "An engineering manager or head approves or rejects entries within their scope; edit limits and HR Head or CEO overrides are enforced.",
             decisions: ["time-logs:D-02"]
           },
           {
-            actor: "hr_admin · Investigate",
+            actor: "hr_head · Investigate",
             title: "Ask for a grounded report",
-            description: "An HR administrator uses authorized agent tools within their HR scope to work with attendance totals and current policies. Policy results include their sources; report data is structured and auditable.",
+            description: "The HR Head uses authorized agent tools within their HR scope to work with attendance totals and current policies. Policy results include their sources; report data is structured and auditable.",
             decisions: ["time-logs:D-03", "policy-vault:D-01", "policy-vault:D-02", "agent-skills-engine:D-01", "agent-skills-engine:D-04"]
           },
           {

@@ -16,12 +16,28 @@
 
 ### D-02: Self-Assessment and Manager Rating
 
-- **r1 (2026-12-04) [Active]:** Employees may submit self-assessments for
+- **r1 (2026-12-04) [Superseded]:** Employees may submit self-assessments for
   their own performance records; authorized managers may add ratings for
   direct reports. HR administrators follow the explicit HR authorization
   policy.
   - **Acceptance Criteria:** Tests cover employee ownership and manager
     direct-report scope for creating and reading assessment data.
+
+- **r2 (2026-12-16) [Active]:** Employees may submit self-assessments for
+  their own performance records. Ratings and reads of other people's
+  performance data follow `auth-rbac` D-02 r2 permissions: `engineering_manager`
+  for direct reports, `engineering_head` for managers and everyone under them,
+  and `hr_head` and `ceo` for everyone. `hr_staff`, `software_developer`, and
+  `software_tester` have no access to anyone else's performance data. Rating
+  your own record is not allowed.
+  - **Reason:** Replaces "manager" and "HR administrator" with the new job
+    roles and keeps performance data away from HR staff who only need
+    attendance and leave.
+  - **Acceptance Criteria:** Tests cover employee ownership; manager
+    direct-report scope; engineering head subtree scope; `hr_head` and `ceo`
+    full access; denied access for `hr_staff`; a person with several roles gets the
+    union of their permissions and no more; and self-rating rejection.
+
 
 ### D-03: Score Calculation
 

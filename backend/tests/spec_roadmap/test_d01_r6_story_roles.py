@@ -16,9 +16,14 @@ def test_roles_are_specified_without_claiming_database_presence() -> None:
     )
     assert match
     roles = re.sub(r"<[^>]+>", "", match.group())
-    assert "employee — signs in and records their own attendance" in roles
-    assert "manager — signs in and approves or rejects attendance only" in roles
-    assert "hr_admin — uses explicitly authorized HR scope" in roles
+    assert "software_developer and software_tester — sign in and record" in roles
+    assert "engineering_manager — approves or rejects attendance and leave" in roles
+    assert "engineering_head — approves for engineering managers" in roles
+    assert "hr_staff — reads attendance and leave for all employees" in roles
+    assert "hr_head — reads and writes HR data" in roles
+    assert "ceo — sees and approves everything" in roles
+    assert "one person can hold several job roles" in roles
+    assert "hr_admin" not in roles
     assert "does not define a separate approver role" in roles
     assert "cannot check role rows, assignments, or actual permissions" in roles
 
