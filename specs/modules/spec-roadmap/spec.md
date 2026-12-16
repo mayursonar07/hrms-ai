@@ -133,3 +133,22 @@
     for different modules form separate batches; items without a known
     decision are listed as unmapped; a missing cache gives no batches; the
     generated dashboard embeds the batches when the cache exists.
+
+### D-04: Jira Spec Alignment
+
+- **r1 (2026-12-16) [Active]:** Provide a skill and a local comparison command
+  for aligning existing Jira work items with changed specs. Compare the current
+  checkout, including uncommitted changes, with a chosen Git ref. Identify
+  changed decisions and potentially affected downstream decisions, then match
+  Jira items by their explicit module and decision references. Report missing,
+  removed, duplicate, and ambiguous mappings instead of guessing. The command
+  reads a supplied Jira snapshot and never writes to Jira.
+  - **Reason:** Reduce repeated investigation and token use while keeping
+    Jira descriptions faithful to the current spec.
+  - **Acceptance Criteria:** Tests cover changed active revisions, unchanged
+    decisions, downstream impacts, shared spec changes, missing or removed
+    decisions, ambiguous and duplicate mappings, and invalid input. The skill
+    requires semantic review before editing existing issues, preserves
+    unrelated Jira content and workflow fields, verifies saved edits, and
+    separates local branch revisions from verified mainline evidence. It does
+    not create, transition, or delete issues without a separate user request.
