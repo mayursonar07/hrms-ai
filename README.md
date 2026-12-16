@@ -9,6 +9,8 @@ and PostgreSQL with `pgvector`; it does not yet implement HR workflows.
 
 - Python 3.12+
 - Node.js 20.x or 22+
+- Google Chrome or Chromium for roadmap browser tests (`CHROME_BIN` may point
+  to the executable)
 - Docker Compose v2 (for PostgreSQL)
 
 ## Local development
@@ -99,13 +101,35 @@ The generator keeps presentation in
 evidence, then injects JSON into the template. The generated
 `specs/dashboard.html` works offline and is not the source of truth. Keep all
 presentation text, status labels, and summaries in the dashboard HTML simple,
-clear, and developer friendly. A decision
+clear, and developer friendly. The illustrative attendance-to-HR-report story
+uses mapped decisions from the same data, so its counts and blockers update
+on each refresh. Unverified decisions are not necessarily unimplemented, and
+verified decisions alone do not prove the entire journey works end to end.
+Story counts cover only linked decisions; the overall count covers every
+module. Mainline totals come from a clean snapshot of the selected local Git
+ref, even when the current checkout has changes; fetching remote changes is
+the developer's responsibility. The graph and verified filter show that ref;
+decision cards separately show current checkout readiness and revision.
+Generation needs Git, the project test dependencies, and any test
+services. `--skip-tests` cannot produce a verified count. The story
+summarizes the roles in the identity spec, but does not inspect database rows
+or actual permissions. Edit the story's roles, steps, and decision references
+in the template when the specs change. A decision
 is marked verified only when its active-revision test file
 (`test_dXX_rY*.py`) exists and passes on `main` in a clean checkout. For an
 implementation branch or a dirty worktree, the dashboard explicitly avoids
 representing local test results as merged proof. After changes merge to `main`,
 the `spec-roadmap` workflow runs tests and publishes the refreshed HTML as a
 workflow artifact.
+
+Run roadmap UI regression tests with:
+
+```sh
+./scripts/dev.sh test backend/tests/spec_roadmap/test_d01_r5_evidence_ui.py backend/tests/spec_roadmap/test_d01_r5_browser.py
+```
+
+These check evidence states, graph colors, filters, navigation, and the story
+in a headless browser. They do not replace manual visual or accessibility review.
 
 Implementation pull requests must declare exactly one decision in their
 description, for example:

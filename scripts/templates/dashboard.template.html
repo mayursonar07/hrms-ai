@@ -27,7 +27,6 @@
 
       body {
         margin: 0;
-        min-width: 320px;
       }
 
       header, main {
@@ -108,6 +107,93 @@
         line-height: 1.5;
       }
 
+      .story {
+        margin: 24px 0 34px;
+        overflow: hidden;
+        border: 1px solid #d5deed;
+        border-radius: 20px;
+        background: #fff;
+        box-shadow: 0 12px 36px rgb(34 57 98 / 7%);
+      }
+
+      .story-intro {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(220px, 320px);
+        gap: 30px;
+        padding: clamp(22px, 4vw, 38px);
+        background: linear-gradient(125deg, #102a50, #1d4772);
+        color: #fff;
+      }
+
+      .story-intro .eyebrow { color: #a8d1ff; }
+      .story-intro h2 { margin: 0; font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -.03em; }
+      .story-intro p { max-width: 680px; line-height: 1.6; }
+      .story-intro .story-copy { margin: 10px 0 0; color: #d7e5f5; }
+      .story-summary {
+        align-self: center;
+        padding: 18px;
+        border: 1px solid rgb(255 255 255 / 22%);
+        border-radius: 14px;
+        background: rgb(255 255 255 / 9%);
+      }
+      .story-summary strong { display: block; font-size: 1.6rem; }
+      .story-summary p { margin: 6px 0 0; color: #d7e5f5; font-size: .85rem; }
+      .story-meter { height: 7px; margin: 14px 0 0; border-radius: 10px; background: rgb(255 255 255 / 22%); overflow: hidden; }
+      .story-meter span { display: block; height: 100%; background: #89e3bc; }
+      .story-body { padding: clamp(20px, 4vw, 36px); }
+      .story-note { margin: 0 0 22px; color: #59677a; font-size: .88rem; line-height: 1.6; }
+      .story-roles {
+        margin: 0 0 28px;
+        padding: 20px;
+        border: 1px solid #dce5f1;
+        border-radius: 14px;
+        background: #f7faff;
+      }
+      .story-roles h3 { margin: 0 0 8px; font-size: 1rem; }
+      .story-roles p { margin: 8px 0; color: #465166; font-size: .88rem; line-height: 1.55; }
+      .story-roles ul { margin: 10px 0; padding-left: 20px; color: #465166; font-size: .88rem; line-height: 1.55; }
+      .story-roles li + li { margin-top: 6px; }
+      .story-roles code { color: #173d86; font-weight: 700; }
+      .story-steps { list-style: none; margin: 0; padding: 0; }
+      .story-step { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; }
+      .story-step:not(:last-child) .story-rail { border-left: 2px solid #dce5f1; }
+      .story-rail { position: relative; margin-left: 19px; }
+      .story-number {
+        position: relative;
+        left: -19px;
+        display: grid;
+        width: 38px;
+        height: 38px;
+        place-items: center;
+        border: 1px solid #c9d8ed;
+        border-radius: 50%;
+        background: #edf4ff;
+        color: #2056a9;
+        font-size: .85rem;
+        font-weight: 750;
+      }
+      .story-content { min-width: 0; padding: 0 0 26px; }
+      .story-step:last-child .story-content { padding-bottom: 0; }
+      .story-step-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .story-step-heading h3 { margin: 0; font-size: 1.03rem; }
+      .story-actor { margin: 5px 0 0; color: var(--blue); font-size: .76rem; font-weight: 750; text-transform: uppercase; letter-spacing: .06em; }
+      .story-description { margin: 6px 0 10px; color: #465166; line-height: 1.55; }
+      .story-links { display: flex; flex-wrap: wrap; gap: 7px; }
+      .story-link {
+        max-width: 100%;
+        border: 1px solid #d8e2f0;
+        border-radius: 8px;
+        padding: 6px 9px;
+        color: #264f8b;
+        background: #f7faff;
+        font-size: .8rem;
+        text-decoration: none;
+        overflow-wrap: anywhere;
+      }
+      .story-link:hover, .story-link:focus-visible { text-decoration: underline; }
+      .story-link.verified { color: var(--green); background: #e7f6ed; border-color: #9dcdb1; }
+      .story-blocker { margin: 9px 0 0; color: #a1221b; font-size: .85rem; line-height: 1.45; }
+
       #ready-section { margin: 26px 0; }
       #ready-section h2, #modules-heading { margin: 0 0 12px; }
       #ready-list { display: flex; flex-wrap: wrap; gap: 9px; }
@@ -129,6 +215,7 @@
       .graph-node text { fill: #172033; font-family: inherit; }
       .graph-node .graph-module { fill: #637087; font-size: 11px; }
       .graph-node .graph-title { font-size: 12px; font-weight: 700; }
+      .graph-node .graph-status { fill: #465166; font-size: 10px; }
 
       .ready-link {
         display: inline-flex;
@@ -215,6 +302,7 @@
         header { padding-top: 26px; }
         .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
         .module-heading, .decision-list { padding-inline: 13px; }
+        .story-intro { grid-template-columns: 1fr; gap: 18px; }
       }
     </style>
   </head>
@@ -230,25 +318,54 @@
     </header>
     <main>
       <div id="mainline-notice" class="notice" hidden></div>
+      <h2 id="overview-heading">All decisions on the evidence ref</h2>
+      <p class="muted">These totals cover every module on the selected local Git ref. The story counts only the decisions in that journey; details below show the current checkout.</p>
       <section id="stats" class="stats" aria-label="Roadmap summary"></section>
+      <section class="story" aria-labelledby="story-heading">
+        <div class="story-intro">
+          <div>
+            <p class="eyebrow">A possible hero workflow</p>
+            <h2 id="story-heading">From attendance to an informed HR action</h2>
+            <p class="story-copy">Follow an employee, a manager, and HR as attendance becomes a grounded report and, when needed, a human-approved action.</p>
+          </div>
+          <div id="story-summary" class="story-summary" aria-live="polite"></div>
+        </div>
+        <div class="story-body">
+          <p class="story-note">This is an illustrative journey, not a claim that the full experience exists. Progress counts linked decisions verified on the selected ref, not features or end-to-end testing. Step details and blockers reflect this checkout. Unverified does not necessarily mean unimplemented.</p>
+          <section class="story-roles" aria-labelledby="story-roles-heading">
+            <h3 id="story-roles-heading">People and roles needed for this story</h3>
+            <p>The identity spec defines these roles for the employee directory. They are requirements, not proof that role records or access rules already exist in the database.</p>
+            <ul>
+              <li><code>employee</code> — signs in and records their own attendance; edits are subject to the seven-day limit.</li>
+              <li><code>manager</code> — signs in and approves or rejects attendance only for authorized direct reports.</li>
+              <li><code>hr_admin</code> — uses explicitly authorized HR scope for reports and may override an employee's edit limit when authorized.</li>
+            </ul>
+            <p>For an agent-proposed action, the approver must be authorized for that action. The spec does not define a separate <code>approver</code> role or say every manager or HR admin can approve every action. The agent acts through scoped tools; it is not the human approver.</p>
+            <p>The offline dashboard does not connect to the database, so it cannot check role rows, assignments, or actual permissions.</p>
+            <div id="story-role-evidence" class="story-links" aria-label="Identity decision evidence"></div>
+          </section>
+          <ol id="story-steps" class="story-steps"></ol>
+        </div>
+      </section>
       <div class="toolbar" role="search">
         <input id="search" type="search" placeholder="Search modules, decisions, or criteria" aria-label="Search roadmap">
         <select id="status-filter" aria-label="Filter by readiness">
           <option value="">All readiness states</option>
-          <option value="ready">Ready to start</option>
-          <option value="waiting">Waiting on prerequisites</option>
-          <option value="blocked">Blocked by open question</option>
-          <option value="complete">Verified on main</option>
-          <option value="no_active_revision">No active revision</option>
+          <option value="ready">Checkout: ready to start</option>
+          <option value="waiting">Checkout: waiting on prerequisites</option>
+          <option value="blocked">Checkout: blocked by open question</option>
+          <option value="complete" id="verified-filter">Verified on evidence ref</option>
+          <option value="no_active_revision">Checkout: no active revision</option>
         </select>
       </div>
       <section id="ready-section" aria-labelledby="ready-heading">
-        <h2 id="ready-heading">Ready for parallel work</h2>
+        <h2 id="ready-heading">Ready for parallel work on evidence ref</h2>
         <div id="ready-list"></div>
       </section>
       <section id="graph-section" aria-labelledby="graph-heading">
-        <h2 id="graph-heading">Decision dependency graph</h2>
-        <div id="dependency-graph" role="img" aria-label="Decision dependencies flow from prerequisites to dependent decisions"></div>
+        <h2 id="graph-heading">Decision dependency graph on evidence ref</h2>
+        <p class="muted">Green means the displayed revision passed its tests on the selected ref. Decision cards also show the current checkout separately.</p>
+        <div id="dependency-graph" role="region" aria-label="Decision dependencies flow from prerequisites to dependent decisions"></div>
       </section>
       <section aria-labelledby="modules-heading">
         <h2 id="modules-heading">Modules and decisions</h2>
@@ -265,9 +382,14 @@
         roadmap.modules.forEach((module) => module.decisions.forEach((decision) => {
           byId.set(`${module.slug}:${decision.id}`, { module, decision });
         }));
+        const mainline = roadmap.mainline || roadmap;
+        const mainById = new Map();
+        mainline.modules.forEach((module) => module.decisions.forEach((decision) => {
+          mainById.set(`${module.slug}:${decision.id}`, decision);
+        }));
 
         const labels = {
-          complete: "Verified on main",
+          complete: `Verified on ${roadmap.ref}`,
           ready: "Ready to start",
           waiting: "Waiting on prerequisites",
           blocked: "Blocked by open question",
@@ -275,9 +397,9 @@
           verified: "Acceptance tests passed",
           missing_tests: "Acceptance tests missing",
           tests_failing: "Acceptance tests failing",
-          tests_not_on_ref: "Tests not committed to main",
+          tests_not_on_ref: `Tests not committed to ${roadmap.ref}`,
           not_run: "Tests not run",
-          not_on_ref: "Not evaluated on main",
+          not_on_ref: `Not evaluated on ${roadmap.ref}`,
           worktree_dirty: "Uncommitted changes",
           not_assessed: "Not assessed"
         };
@@ -289,8 +411,147 @@
           return node;
         };
 
-        function addPill(parent, value) {
-          parent.append(element("span", `pill ${value}`, labels[value] || value));
+        function mainInfo(id) {
+          const decision = mainById.get(id);
+          if (!decision) return { verified: false, text: `${roadmap.ref}: not present` };
+          const verified = !mainline.testsSkipped && decision.evidence_status === "verified";
+          const evidence = mainline.testsSkipped ? "Tests not run" :
+            (labels[decision.evidence_status] || decision.evidence_status);
+          return {
+            verified,
+            text: `${roadmap.ref} ${decision.revision || "no active revision"} · ${verified ? "Verified" : evidence}`
+          };
+        }
+
+        function mainReadiness(id, decision) {
+          if (mainInfo(id).verified) return "complete";
+          return decision.readiness === "complete" ? "waiting" : decision.readiness;
+        }
+
+        // These references describe one illustrative journey, not all product work.
+        const story = [
+          {
+            actor: "employee / manager / hr_admin · Sign in",
+            title: "Start with a trusted identity",
+            description: "Each person signs in. The system uses verified identity, their role, and organization relationships to decide what they can access.",
+            decisions: ["auth-rbac:D-01", "auth-rbac:D-02"]
+          },
+          {
+            actor: "Employee · Record attendance",
+            title: "Capture the working day",
+            description: "The employee records check-in, check-out, and work mode against their own record.",
+            decisions: ["time-logs:D-01"]
+          },
+          {
+            actor: "Manager · Review",
+            title: "Review the team's entries",
+            description: "A manager approves or rejects entries for authorized direct reports; edit limits and HR overrides are enforced.",
+            decisions: ["time-logs:D-02"]
+          },
+          {
+            actor: "hr_admin · Investigate",
+            title: "Ask for a grounded report",
+            description: "An HR administrator uses authorized agent tools within their HR scope to work with attendance totals and current policies. Policy results include their sources; report data is structured and auditable.",
+            decisions: ["time-logs:D-03", "policy-vault:D-01", "policy-vault:D-02", "agent-skills-engine:D-01", "agent-skills-engine:D-04"]
+          },
+          {
+            actor: "Authorized person · Decide",
+            title: "Keep a person in control",
+            description: "If the agent proposes a change or notification, an authorized person must approve it before it happens.",
+            decisions: ["agent-skills-engine:D-02"]
+          }
+        ];
+
+        function renderStory() {
+          const ids = [...new Set(story.flatMap((step) => step.decisions))];
+          const verified = ids.filter((id) => mainInfo(id).verified).length;
+          const summary = document.getElementById("story-summary");
+          summary.append(element("strong", "", mainline.testsSkipped
+            ? "Story verification unavailable"
+            : `${verified} of ${ids.length} story decisions verified on ${roadmap.ref}`));
+          summary.append(element("p", "", mainline.testsSkipped
+            ? "Acceptance tests were not run."
+            : `${ids.length - verified} still need verified evidence on ${roadmap.ref}`));
+          const meter = element("div", "story-meter");
+          meter.setAttribute("aria-hidden", "true");
+          const fill = element("span");
+          fill.style.width = `${ids.length ? verified / ids.length * 100 : 0}%`;
+          meter.append(fill);
+          summary.append(meter);
+
+          const roleEvidence = document.getElementById("story-role-evidence");
+          ["auth-rbac:D-01", "auth-rbac:D-02"].forEach((id) => {
+            const target = byId.get(id);
+            if (!target && !mainById.has(id)) {
+              roleEvidence.append(element("span", "story-link", `${id} · Decision missing`));
+              return;
+            }
+            const evidence = target?.decision.evidence_status;
+            const info = mainInfo(id);
+            const checkout = target ? `${labels[evidence] || evidence} · Checkout` : "Not in checkout";
+            const link = element("a", `story-link${info.verified ? " verified" : ""}`, `${id} · ${checkout} · ${info.text}`);
+            link.href = `#${id.replace(":", "-")}`;
+            link.addEventListener("click", showAllDecisions);
+            roleEvidence.append(link);
+          });
+
+          const list = document.getElementById("story-steps");
+          story.forEach((step, index) => {
+            const refs = step.decisions.map((id) => ({ id, target: byId.get(id) }));
+            const missing = refs.filter(({ target }) => !target);
+            const blockers = [...new Set(refs.flatMap(({ target }) =>
+              target?.decision.readiness === "blocked" ? target.decision.open_questions : []))];
+            const completed = refs.filter(({ id }) => mainInfo(id).verified).length;
+            const item = element("li", "story-step");
+            const rail = element("div", "story-rail");
+            rail.setAttribute("aria-hidden", "true");
+            rail.append(element("span", "story-number", String(index + 1).padStart(2, "0")));
+            const content = element("div", "story-content");
+            const heading = element("div", "story-step-heading");
+            heading.append(element("h3", "", step.title));
+            const state = missing.length ? (missing.some(({ id }) => !mainById.has(id)) ? "Reference missing" : "Not in checkout") : blockers.length ? "Blocked" :
+              !mainline.testsSkipped && completed === refs.length ? `Decisions verified on ${roadmap.ref}` : "Needs verified evidence";
+            heading.append(element("span", `pill ${missing.length || blockers.length ? "blocked" : !mainline.testsSkipped && completed === refs.length ? "verified" : "waiting"}`, state));
+            content.append(heading, element("p", "story-actor", step.actor),
+              element("p", "story-description", step.description));
+            const links = element("div", "story-links");
+            refs.forEach(({ id, target }) => {
+              if (!target) {
+                const info = mainInfo(id);
+                if (!mainById.has(id)) {
+                  links.append(element("span", "story-link", `${id} · Decision missing`));
+                } else {
+                  const link = element("a", `story-link${info.verified ? " verified" : ""}`, `${id} · Not in checkout · ${info.text}`);
+                  link.href = `#${id.replace(":", "-")}`;
+                  link.addEventListener("click", showAllDecisions);
+                  links.append(link);
+                }
+                return;
+              }
+              const { decision } = target;
+              const evidence = labels[decision.evidence_status] || decision.evidence_status;
+              const readiness = labels[decision.readiness] || decision.readiness;
+              const info = mainInfo(id);
+              const link = element("a", `story-link${info.verified ? " verified" : ""}`, `${id} · ${readiness} · ${evidence} · Checkout · ${info.text}`);
+              link.href = `#${id.replace(":", "-")}`;
+              link.addEventListener("click", showAllDecisions);
+              links.append(link);
+            });
+            content.append(links);
+            if (blockers.length) content.append(element("p", "story-blocker", `Blocked by open question: ${blockers.join(", ")}. See Open Questions in the specs.`));
+            item.append(rail, content);
+            list.append(item);
+          });
+        }
+
+        function showAllDecisions() {
+          document.getElementById("search").value = "";
+          document.getElementById("status-filter").value = "";
+          render();
+        }
+
+        function addPill(parent, value, text) {
+          parent.append(element("span", `pill ${value}`, text || labels[value] || value));
         }
 
         function addPrerequisites(parent, decision) {
@@ -302,9 +563,11 @@
             decision.prerequisites.forEach((id, index) => {
               const target = byId.get(id);
               if (index) line.append(document.createTextNode(", "));
-              if (target) {
-                const link = element("a", "", `${target.module.slug} ${target.decision.id}`);
+              if (target || mainById.has(id)) {
+                const link = element("a", "", target
+                  ? `${target.module.slug} ${target.decision.id}` : id);
                 link.href = `#${id.replace(":", "-")}`;
+                link.addEventListener("click", showAllDecisions);
                 line.append(link);
               } else {
                 line.append(document.createTextNode(id));
@@ -315,7 +578,7 @@
         }
 
         function renderGraph() {
-          const items = roadmap.modules.flatMap((module) =>
+          const items = mainline.modules.flatMap((module) =>
             module.decisions.map((decision) => ({ module, decision })));
           const levels = new Map(items.map(({ module, decision }) =>
             [`${module.slug}:${decision.id}`, 0]));
@@ -381,8 +644,8 @@
               const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
               const startX = source.x + 226;
               const endX = target.x;
-              const startY = source.y + 32;
-              const endY = target.y + 32;
+              const startY = source.y + 38;
+              const endY = target.y + 38;
               const bend = Math.max(36, (endX - startX) / 2);
               path.setAttribute("d", `M ${startX} ${startY} C ${startX + bend} ${startY}, ${endX - bend} ${endY}, ${endX} ${endY}`);
               path.setAttribute("class", "graph-edge");
@@ -396,13 +659,15 @@
             const position = positions.get(id);
             const anchor = document.createElementNS("http://www.w3.org/2000/svg", "a");
             anchor.setAttribute("href", `#${id.replace(":", "-")}`);
-            anchor.setAttribute("aria-label", `${module.slug} ${decision.id}: ${decision.title}`);
+            const info = mainInfo(id);
+            anchor.setAttribute("aria-label", `${module.slug} ${decision.id}: ${decision.title}. ${info.text}`);
+            anchor.addEventListener("click", showAllDecisions);
             const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
-            group.setAttribute("class", `graph-node ${decision.readiness}`);
+            group.setAttribute("class", `graph-node ${mainReadiness(id, decision)}`);
             group.setAttribute("transform", `translate(${position.x}, ${position.y})`);
             const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
             rect.setAttribute("width", "226");
-            rect.setAttribute("height", "64");
+            rect.setAttribute("height", "76");
             group.append(rect);
             const moduleText = document.createElementNS("http://www.w3.org/2000/svg", "text");
             moduleText.setAttribute("x", "10");
@@ -415,29 +680,43 @@
             titleText.setAttribute("class", "graph-title");
             const title = `${decision.id} · ${decision.title}`;
             titleText.textContent = title.length > 31 ? `${title.slice(0, 28)}…` : title;
-            group.append(moduleText, titleText);
+            const statusText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            statusText.setAttribute("x", "10");
+            statusText.setAttribute("y", "62");
+            statusText.setAttribute("class", "graph-status");
+            const status = `${decision.revision || "No revision"} · ${info.verified ? "Verified" : mainline.testsSkipped ? "Tests not run" : labels[decision.evidence_status] || decision.evidence_status}`;
+            statusText.textContent = status.length > 36 ? `${status.slice(0, 33)}…` : status;
+            group.append(moduleText, titleText, statusText);
             anchor.append(group);
             svg.append(anchor);
           });
           document.getElementById("dependency-graph").replaceChildren(svg);
         }
 
-        function renderDecision(module, decision) {
+        function renderDecision(module, decision, localAvailable = true) {
           const article = element("article", "decision");
           article.id = `${module.slug}-${decision.id}`;
-          article.dataset.readiness = decision.readiness;
+          article.dataset.readiness = localAvailable ? decision.readiness : "not_in_checkout";
           const heading = element("div", "decision-heading");
           heading.append(element("h4", "", `${decision.id}: ${decision.title}`));
           const pills = element("div", "pills");
-          addPill(pills, decision.readiness);
-          addPill(pills, decision.evidence_status);
+          const info = mainInfo(`${module.slug}:${decision.id}`);
+          addPill(pills, info.verified ? "verified" : "not_assessed", info.text);
+          if (localAvailable) {
+            addPill(pills, decision.readiness, `Checkout: ${labels[decision.readiness] || decision.readiness}`);
+            addPill(pills, decision.evidence_status, `Checkout: ${labels[decision.evidence_status] || decision.evidence_status}`);
+          } else {
+            addPill(pills, "not_assessed", "Not in checkout");
+          }
           heading.append(pills);
           article.append(heading);
 
           const meta = element("div", "decision-meta");
-          meta.append(element("span", "", decision.revision
-            ? `Active ${decision.revision}${decision.revision_date ? ` · ${decision.revision_date}` : ""}`
-            : "No active revision"));
+          meta.append(element("span", "", localAvailable
+            ? decision.revision
+              ? `Checkout active ${decision.revision}${decision.revision_date ? ` · ${decision.revision_date}` : ""}`
+              : "Checkout: no active revision"
+            : `${roadmap.ref} active ${decision.revision || "no revision"}`));
           if (decision.evidence_commit) {
             meta.append(element("span", "", `Mainline commit ${decision.evidence_commit.slice(0, 7)}`));
           }
@@ -457,7 +736,7 @@
             article.append(element("p", "questions", `Blocking questions: ${decision.open_questions.join(", ")}`));
           }
           if (decision.evidence_tests.length) {
-            const evidence = element("div", "evidence muted", "Test evidence:");
+            const evidence = element("div", "evidence muted", `${localAvailable ? "Checkout" : roadmap.ref} test files:`);
             const list = element("ul");
             decision.evidence_tests.forEach((path) => list.append(element("li", "", path)));
             evidence.append(list);
@@ -476,22 +755,39 @@
           modulesNode.replaceChildren();
           readyNode.replaceChildren();
 
-          const allDecisions = roadmap.modules.flatMap((module) =>
+          const allDecisions = mainline.modules.flatMap((module) =>
             module.decisions.map((decision) => ({ module, decision })));
-          allDecisions.filter(({ module, decision }) => decision.readiness === "ready")
+          allDecisions.filter(({ module, decision }) =>
+            mainReadiness(`${module.slug}:${decision.id}`, decision) === "ready")
             .forEach(({ module, decision }) => {
               const link = element("a", "ready-link", `${module.slug} · ${decision.id} ${decision.title}`);
               link.href = `#${module.slug}-${decision.id}`;
+              link.addEventListener("click", showAllDecisions);
               readyNode.append(link);
             });
           if (!readyNode.childElementCount) {
-            readyNode.append(element("span", "empty", "No decisions are currently unblocked."));
+            readyNode.append(element("span", "empty", `No decisions are ready on ${roadmap.ref}.`));
           }
 
-          roadmap.modules.forEach((module) => {
-            const matching = module.decisions.filter((decision) => {
+          const modules = [...roadmap.modules];
+          mainline.modules.forEach((module) => {
+            if (!modules.some((item) => item.slug === module.slug)) modules.push(module);
+          });
+          modules.forEach((module) => {
+            const localModule = roadmap.modules.find((item) => item.slug === module.slug);
+            const mainModule = mainline.modules.find((item) => item.slug === module.slug);
+            const entries = (localModule?.decisions || []).map((decision) => ({ decision, local: true }));
+            (mainModule?.decisions || []).forEach((decision) => {
+              if (!entries.some((entry) => entry.decision.id === decision.id)) {
+                entries.push({ decision, local: false });
+              }
+            });
+            const matching = entries.filter(({ decision, local }) => {
               const searchable = `${module.slug} ${module.title} ${decision.id} ${decision.title} ${decision.acceptance_criteria}`.toLowerCase();
-              return (!query || searchable.includes(query)) && (!state || decision.readiness === state);
+              const matchesState = !state || (state === "complete"
+                ? mainInfo(`${module.slug}:${decision.id}`).verified
+                : local && decision.readiness === state);
+              return (!query || searchable.includes(query)) && matchesState;
             });
             if (!matching.length) return;
             const section = element("section", "module");
@@ -502,7 +798,7 @@
               : "No module dependencies"));
             section.append(heading);
             const list = element("div", "decision-list");
-            matching.forEach((decision) => list.append(renderDecision(module, decision)));
+            matching.forEach(({ decision, local }) => list.append(renderDecision(module, decision, local)));
             section.append(list);
             modulesNode.append(section);
           });
@@ -511,31 +807,37 @@
           }
         }
 
-        const { stats } = roadmap;
+        const { stats } = mainline;
+        document.getElementById("verified-filter").textContent = `Verified on ${roadmap.ref}`;
+        document.getElementById("ready-heading").textContent = `Ready for parallel work on ${roadmap.ref}`;
+        document.getElementById("graph-heading").textContent = `Decision dependency graph on ${roadmap.ref}`;
         [
-          ["Verified on main", stats.verified],
-          ["Remaining", stats.remaining],
-          ["Ready to start", stats.ready],
-          ["Blocked", stats.blocked]
+          [`Verified on ${roadmap.ref}`, mainline.testsSkipped ? "Not run" : stats.verified],
+          [`Remaining on ${roadmap.ref}`, mainline.testsSkipped ? "Not run" : stats.remaining],
+          [`Ready on ${roadmap.ref}`, stats.ready],
+          [`Blocked on ${roadmap.ref}`, stats.blocked]
         ].forEach(([label, value]) => {
           const card = element("div", "stat");
           card.append(element("strong", "", String(value)), element("span", "", label));
           document.getElementById("stats").append(card);
         });
 
-        if (!roadmap.onRef || !roadmap.worktreeClean) {
+        const failures = mainline.modules.flatMap((module) => module.decisions)
+          .filter((decision) => decision.evidence_status === "tests_failing").length;
+        if (!roadmap.onRef || !roadmap.worktreeClean || mainline.testsSkipped || failures) {
           const notice = document.getElementById("mainline-notice");
           notice.hidden = false;
-          notice.textContent = !roadmap.onRef
-            ? `This dashboard was generated from a checkout other than ${roadmap.ref}. Completion is not represented as merged-to-main proof.`
-            : "This checkout has uncommitted changes. Completion is not represented as merged-to-main proof.";
+          notice.textContent = mainline.testsSkipped
+            ? `Acceptance tests were not run, so verification counts for ${roadmap.ref} are unavailable.`
+            : `Totals use a clean snapshot of ${roadmap.ref}; decision details and readiness use this checkout. Local changes are not mainline evidence.${failures ? ` ${failures} decision test sets failed or could not run; check test dependencies and services.` : ""}`;
         }
 
         document.getElementById("search").addEventListener("input", render);
         document.getElementById("status-filter").addEventListener("change", render);
+        renderStory();
         renderGraph();
         document.getElementById("footer").textContent =
-          `Generated ${roadmap.generatedAt} · Evidence ref: ${roadmap.ref}. “Verified on main” means the active revision has decision-specific tests and those tests passed in a clean checkout. In-progress ownership is not inferred by this view.`;
+          `Generated ${roadmap.generatedAt} · Local evidence ref: ${roadmap.ref}${mainline.commit ? ` (${mainline.commit.slice(0, 7)})` : ""}. Verification requires active-revision tests passing in a clean checkout. Fetch remote updates before generating if needed.`;
         render();
       })();
     </script>

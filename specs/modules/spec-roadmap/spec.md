@@ -8,7 +8,7 @@
 
 ### D-01: Spec Implementation Roadmap and Evidence
 
-- **r1 (2026-12-04) [Active]:** Generate a standalone HTML roadmap from the
+- **r1 (2026-12-04) [Superseded]:** Generate a standalone HTML roadmap from the
   module specs, dependencies, and blocking open questions. Keep HTML structure
   and presentation in a separately editable template; the generator injects
   serialized data only. Keep all language written into `spec.md` files and the
@@ -30,6 +30,57 @@
     blockers, changed-path scope, and a decision/revision-specific test file
     for implementation changes; tests cover parsing, evidence selection, and
     safe JSON embedding.
+- **r2 (2026-12-16) [Superseded]:** Keep the r1 roadmap, evidence, and scope gate
+  behavior. Add an illustrative HR workflow story to the dashboard. Map its
+  steps to the active decisions they need and refresh their status from the
+  same evidence and blockers used by the roadmap.
+  - **Reason:** Help readers understand an end-to-end product journey and
+    identify the work that still needs verified evidence.
+  - **Acceptance Criteria:** The offline dashboard describes the journey in
+    order and links each step to its decisions. It shows verified and remaining
+    decision counts, each step's evidence and blockers, and missing decision
+    references. Only verified evidence counts as complete; unverified does
+    not mean unimplemented, and decision counts do not claim end-to-end
+    verification. The existing roadmap and r1 acceptance criteria still apply.
+    Tests cover changes in evidence, blockers, and missing references.
+- **r3 (2026-12-16) [Superseded]:** Keep r2 behavior. Explain that overall and
+  story counts cover different decisions, and why an unclean checkout cannot
+  report verification. Show the roles specified for the story, their permitted
+  scope, and the fact that the offline dashboard cannot check database roles.
+  - **Reason:** Make progress and responsibility clear without claiming that
+    unverified work is absent or that roles are already stored in the database.
+  - **Acceptance Criteria:** The dashboard distinguishes overall counts from
+    story counts and explains the effect of uncommitted changes. It names
+    `employee`, `manager`, and `hr_admin`, describes their story tasks and
+    scope, and identifies the approver as an authorized person rather than a
+    separate role. It shows the identity decision's current evidence and says
+    database role rows and permissions are not checked. Tests cover these
+    explanations and the r2 evidence cases.
+- **r4 (2026-12-16) [Superseded]:** Keep the story and role explanations. Report
+  mainline progress from an isolated clean checkout of the selected ref, even
+  when the current checkout is dirty or on another branch. Keep current
+  checkout decisions and readiness separate from mainline evidence.
+  - **Reason:** Local work must not hide verified progress already on main.
+  - **Acceptance Criteria:** Overall counts use passing active-revision tests
+    on the selected ref, independently of local changes. Each local decision
+    shows its mainline revision and evidence separately when available.
+    Local revisions are not marked verified by a different mainline revision.
+    A missing ref or failed snapshot is reported as an error; skipped tests
+    are not shown as a verified count. Tests cover dirty checkouts, different
+    revisions, unavailable refs, and skipped evidence.
+- **r5 (2026-12-16) [Active]:** Keep r4 behavior. Use the same selected-ref
+  evidence for the summary, dependency graph, verified filter, and mainline
+  status badges. Keep local readiness and local revisions clearly separate.
+  - **Reason:** Verified decisions must look verified throughout the dashboard
+    without implying that different local revisions have passed.
+  - **Acceptance Criteria:** The graph shows all decisions on the selected
+    ref, with verified decisions in green and their verified revision named.
+    Mainline badges, story links, the verified filter, and ready list agree
+    with the selected-ref evidence. Decisions missing locally remain visible;
+    new local decisions are not called verified. Missing, failing, and skipped
+    evidence is never marked verified. Different local revisions and blockers
+    remain visible and clearly labeled. Tests cover these cases and the
+    selected ref need not be named `main`.
 
 ### D-02: Developer Spec Context and Commands
 

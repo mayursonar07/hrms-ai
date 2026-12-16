@@ -387,6 +387,53 @@ def render_html(data: dict[str, Any], template: str) -> str:
     return template.replace(marker, embedded_json)
 
 
+def build_mainline(ref: str, *, skip_tests: bool = False) -> dict[str, Any]:
+    commit = git("rev-parse", "--verify", f"{ref}^{{commit}}", check=False)
+    if not commit:
+        raise ValueError(f"Cannot resolve evidence ref: {ref}")
+    with tempfile.TemporaryDirectory(prefix="spec-roadmap-mainline-") as directory:
+        snapshot = Path(directory) / "snapshot"
+        output = Path(directory) / "roadmap.html"
+        commands = [
+            ["git", "clone", "--quiet", "--no-hardlinks", "--no-checkout",
+             "--", str(ROOT), str(snapshot)],
+            ["git", "-C", str(snapshot), "checkout", "--quiet", "--detach", commit],
+            [sys.executable, str(snapshot / "scripts" / "generate_roadmap.py"),
+             "--ref", commit, "--output", str(output)],
+        ]
+        if skip_tests:
+            commands[-1].append("--skip-tests")
+        for command in commands:
+            result = subprocess.run(command, capture_output=True, text=True, check=False)
+            if result.returncode:
+                details = result.stderr.strip() or result.stdout.strip()
+                raise RuntimeError(f"Mainline snapshot failed: {details}")
+        html = output.read_text(encoding="utf-8")
+        match = re.search(
+            r'<script id="roadmap-data" type="application/json">(.*?)</script>',
+            html,
+            re.DOTALL,
+        )
+        if not match:
+            raise ValueError("Mainline snapshot did not produce roadmap data")
+        baseline = json.loads(match.group(1))
+        if not baseline.get("onRef") or not baseline.get("worktreeClean"):
+            raise ValueError("Mainline snapshot is not a clean checkout of the ref")
+        if any(
+            decision["evidence_status"] == "tests_failing"
+            for module in baseline.get("modules", [])
+            for decision in module["decisions"]
+        ):
+            print(
+                f"Mainline acceptance tests failed or could not run:\n{result.stdout}",
+                file=sys.stderr,
+            )
+        baseline["ref"] = ref
+        baseline["commit"] = commit
+        baseline["testsSkipped"] = skip_tests
+        return baseline
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ref", default="main", help="Git ref used as the mainline")
@@ -408,6 +455,14 @@ def main() -> int:
             ref=args.ref,
             skip_tests=args.skip_tests,
         )
+        if data["onRef"] and data["worktreeClean"]:
+            data["mainline"] = {
+                **data,
+                "commit": git("rev-parse", "HEAD"),
+                "testsSkipped": args.skip_tests,
+            }
+        else:
+            data["mainline"] = build_mainline(args.ref, skip_tests=args.skip_tests)
         template = TEMPLATE_PATH.read_text(encoding="utf-8")
         rendered = render_html(data, template)
         output = args.output if args.output.is_absolute() else ROOT / args.output
@@ -418,12 +473,6 @@ def main() -> int:
         return 2
 
     print(f"Generated {output.relative_to(ROOT) if output.is_relative_to(ROOT) else output}")
-    if not data["onRef"]:
-        print(
-            f"Evidence is not marked as merged: HEAD is not the selected ref "
-            f"({args.ref}). Generate on that ref for mainline proof.",
-            file=sys.stderr,
-        )
     return 0
 
 
