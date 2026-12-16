@@ -88,7 +88,12 @@ docker compose up --build
 
 The workflow skills for transcript ingestion, spec revisions, open-question
 resolution, implementation, pre-PR verification, module scaffolding,
-roadmap dashboard refresh, and authoring dynamic HR skills are in `.agents/skills/`.
+roadmap dashboard refresh, Jira alignment, and authoring dynamic HR skills
+are in `.agents/skills/`. For Jira alignment, use `jira-spec-align`: it
+compares a complete Jira issue snapshot with spec changes using
+`./scripts/dev.sh jira-spec-align --issues <file> [--base <ref>]`. A combined
+snapshot must explicitly set `complete` to `true`. The command does not edit
+Jira; the skill reviews and verifies any issue changes.
 
 ## Implementation roadmap
 

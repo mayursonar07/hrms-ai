@@ -31,6 +31,7 @@ usage() {
   echo "  verify <module-slug> <d-id>   Run lint, tests, and spec gate in sequence"
   echo "  context <module-slug> <d-id>  Print only the spec context needed for one decision"
   echo "  jira-batches                  Group cached In Progress Jira items into implementation batches"
+  echo "  jira-spec-align --issues FILE [--base REF]  Compare specs with a Jira snapshot"
   echo "  setup [--recreate]            Create .venv (Python 3.12+) and install backend[dev]"
   echo "  db-up | db-down               Start/remove the local test PostgreSQL (port 55432)"
   exit 1
@@ -66,6 +67,9 @@ case "$CMD" in
     ;;
   jira-batches)
     exec "$VENV_PY" "$ROOT_DIR/scripts/jira_batches.py" "$@"
+    ;;
+  jira-spec-align)
+    exec "$VENV_PY" "$ROOT_DIR/.agents/skills/jira-spec-align/compare.py" "$@"
     ;;
   verify)
     if [[ $# -lt 2 ]]; then
