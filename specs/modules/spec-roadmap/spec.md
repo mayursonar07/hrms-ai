@@ -95,3 +95,18 @@
     decision and dependency information, returns a nonzero status for a
     relevant blocker or an unknown module or decision, and ignores unrelated
     blockers. The development runner exposes this command.
+
+### D-03: Jira In Progress Batching
+
+- **r1 (2026-12-16) [Active]:** Read In Progress Jira items from a local
+  cache file (`specs/jira_in_progress.json`, git-ignored) and group items that
+  map to decisions in the same module into one implementation batch. Items map
+  to a decision through a `<module-slug>:<D-ID>` reference in labels, summary,
+  or text. The dashboard shows the batches in a small section and hides it when
+  the cache is missing.
+  - **Reason:** Implementing related items in one session loads spec context
+    once and saves tokens.
+  - **Acceptance Criteria:** Items for the same module form one batch; items
+    for different modules form separate batches; items without a known
+    decision are listed as unmapped; a missing cache gives no batches; the
+    generated dashboard embeds the batches when the cache exists.

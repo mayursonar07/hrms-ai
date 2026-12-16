@@ -12,3 +12,4 @@ dist/
 *.tsbuildinfo
 *.egg-info/
 specs/dashboard.html
+specs/jira_in_progress.json

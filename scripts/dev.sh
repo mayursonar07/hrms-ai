@@ -30,6 +30,7 @@ usage() {
   echo "  roadmap [--skip-tests]        Regenerate specs/dashboard.html roadmap"
   echo "  verify <module-slug> <d-id>   Run lint, tests, and spec gate in sequence"
   echo "  context <module-slug> <d-id>  Print only the spec context needed for one decision"
+  echo "  jira-batches                  Group cached In Progress Jira items into implementation batches"
   echo "  setup [--recreate]            Create .venv (Python 3.12+) and install backend[dev]"
   echo "  db-up | db-down               Start/remove the local test PostgreSQL (port 55432)"
   exit 1
@@ -62,6 +63,9 @@ case "$CMD" in
     ;;
   roadmap)
     exec "$VENV_PY" "$ROOT_DIR/scripts/generate_roadmap.py" "$@"
+    ;;
+  jira-batches)
+    exec "$VENV_PY" "$ROOT_DIR/scripts/jira_batches.py" "$@"
     ;;
   verify)
     if [[ $# -lt 2 ]]; then

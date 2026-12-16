@@ -19,10 +19,16 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+try:
+    from scripts.jira_batches import build_batches, load_cache
+except ImportError:
+    from jira_batches import build_batches, load_cache
+
 ROOT = Path(__file__).resolve().parents[1]
 SPECS_DIR = ROOT / "specs" / "modules"
 TEMPLATE_PATH = ROOT / "scripts" / "templates" / "dashboard.template.html"
 DEFAULT_OUTPUT = ROOT / "specs" / "dashboard.html"
+JIRA_CACHE_PATH = ROOT / "specs" / "jira_in_progress.json"
 
 DECISION_RE = re.compile(r"^###\s+(D-\d+):\s*(.+)$", re.MULTILINE)
 ACTIVE_REVISION_RE = re.compile(
@@ -363,12 +369,18 @@ def build_roadmap(
         for module in modules
         for decision in module.decisions
     )
+    module_dicts = [asdict(module) for module in modules]
+    try:
+        jira_issues = load_cache(JIRA_CACHE_PATH)
+    except (OSError, ValueError):
+        jira_issues = []
     return {
         "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "jira": build_batches(jira_issues, module_dicts) if jira_issues else None,
         "ref": ref,
         "onRef": on_ref,
         "worktreeClean": worktree_clean,
-        "modules": [asdict(module) for module in modules],
+        "modules": module_dicts,
         "stats": {
             "total": total,
             "verified": verified,

@@ -34,6 +34,7 @@ Never run bare `python3`/`pytest`; use `./scripts/dev.sh` (uses `.venv`, sets
 | `./scripts/dev.sh lint` | Ruff |
 | `./scripts/dev.sh gate <module> <D-ID>` | Scope gate |
 | `./scripts/dev.sh verify <module> <D-ID>` | Lint + tests + gate |
+| `./scripts/dev.sh jira-batches` | Group cached In Progress Jira items into batches |
 | `./scripts/dev.sh roadmap` | Regenerate `specs/dashboard.html` |
 
 Database tests use real PostgreSQL (never SQLite) and a database whose name
@@ -70,6 +71,7 @@ Announce: `Detected intent: <intent>. Activating skill: <name>.`
 | Meeting notes / transcripts | `ingest-notes` |
 | Ready to PR / check DoD | `pre-pr-check` |
 | New module / scaffold | `scaffold-module` |
+| Jira In Progress items / implement in-progress work | `jira-in-progress` |
 | Dynamic HR workflow / compliance rule | `author-hr-skill` |
 
 ## Greeting

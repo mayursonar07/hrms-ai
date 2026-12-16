@@ -362,6 +362,11 @@
         <h2 id="ready-heading">Ready for parallel work on evidence ref</h2>
         <div id="ready-list"></div>
       </section>
+      <section id="jira-section" aria-labelledby="jira-heading" hidden>
+        <h2 id="jira-heading">Jira work items to implement together</h2>
+        <p class="muted" id="jira-summary"></p>
+        <div id="jira-batches"></div>
+      </section>
       <section id="graph-section" aria-labelledby="graph-heading">
         <h2 id="graph-heading">Decision dependency graph on evidence ref</h2>
         <p class="muted">Green means the displayed revision passed its tests on the selected ref. Decision cards also show the current checkout separately.</p>
@@ -541,6 +546,31 @@
             if (blockers.length) content.append(element("p", "story-blocker", `Blocked by open question: ${blockers.join(", ")}. See Open Questions in the specs.`));
             item.append(rail, content);
             list.append(item);
+          });
+        }
+
+        function renderJira() {
+          const jira = roadmap.jira;
+          if (!jira) return;
+          document.getElementById("jira-section").hidden = false;
+          document.getElementById("jira-summary").textContent =
+            `${jira.total} In Progress item(s) can run as ${jira.separateRuns} implementation run(s). Items in one module share the same spec context, so implement them in one session.`;
+          const node = document.getElementById("jira-batches");
+          jira.batches.forEach((batch) => {
+            const card = element("div", "stat");
+            const title = batch.canClub ? `${batch.module}: do together` : `${batch.module}: single item`;
+            card.append(element("strong", "", title));
+            batch.items.forEach((item) => card.append(element("span", "",
+              `${item.key} · ${item.decision} · ${item.readiness} · ${item.summary}`)));
+            if (batch.notReady.length) {
+              card.append(element("span", "muted", `Not ready yet: ${batch.notReady.join(", ")}`));
+            }
+            node.append(card);
+          });
+          jira.unmapped.forEach((item) => {
+            const card = element("div", "stat");
+            card.append(element("strong", "", "No decision linked"), element("span", "", `${item.key} · ${item.summary}`));
+            node.append(card);
           });
         }
 
@@ -835,6 +865,7 @@
         document.getElementById("search").addEventListener("input", render);
         document.getElementById("status-filter").addEventListener("change", render);
         renderStory();
+        renderJira();
         renderGraph();
         document.getElementById("footer").textContent =
           `Generated ${roadmap.generatedAt} · Local evidence ref: ${roadmap.ref}${mainline.commit ? ` (${mainline.commit.slice(0, 7)})` : ""}. Verification requires active-revision tests passing in a clean checkout. Fetch remote updates before generating if needed.`;
