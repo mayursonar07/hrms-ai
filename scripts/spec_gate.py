@@ -10,7 +10,7 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULES_DIR = ROOT / "specs" / "modules"
@@ -120,6 +120,33 @@ def path_is_allowed(path: str, prefixes: tuple[str, ...]) -> bool:
     )
 
 
+def is_shared_spec_path(path: str) -> bool:
+    normalized = path.replace("\\", "/").removeprefix("./")
+    parts = PurePosixPath(normalized).parts
+    if ".." in parts:
+        return False
+    return (
+        (len(parts) >= 2 and parts[0] == "specs" and parts[-1].endswith(".md"))
+        or normalized in {
+            "AGENTS.md",
+            "backend/tests/test_spec_gate.py",
+            "scripts/templates/dashboard.template.html",
+            "specs/dashboard.html",
+        }
+        or (
+            len(parts) == 4
+            and parts[:2] == (".agents", "skills")
+            and parts[-1] == "SKILL.md"
+        )
+        or (
+            len(parts) == 4
+            and parts[:3] == ("backend", "tests", "spec_roadmap")
+            and parts[-1].startswith("test_")
+            and parts[-1].endswith(".py")
+        )
+    )
+
+
 def validate(
     module: str,
     decision: str,
@@ -158,7 +185,7 @@ def validate(
         *extra_allowed,
     )
     for path in paths:
-        if not path_is_allowed(path, allowed):
+        if not path_is_allowed(path, allowed) and not is_shared_spec_path(path):
             errors.append(f"Changed path is outside owned/approved paths: {path}")
 
     active_revision = contract.active_revisions.get(decision)

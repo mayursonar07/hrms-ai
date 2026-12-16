@@ -80,8 +80,11 @@ docker compose up --build
    isolated database. Stop the local test database with
    `docker stop hrms-ci-test-db` when finished.
 
-   Replace the example module and decision with the target contract. Use
-   `--allow-path` for explicitly approved shared files.
+   Replace the example module and decision with the target contract. Spec
+   Markdown, the roadmap dashboard and template, skill instructions,
+   `AGENTS.md`, and spec-governance tests may change across modules. Other
+   implementation paths remain scoped to the target module; use
+   `--allow-path` for explicitly approved exceptions.
 
 The workflow skills for transcript ingestion, spec revisions, open-question
 resolution, implementation, pre-PR verification, module scaffolding,

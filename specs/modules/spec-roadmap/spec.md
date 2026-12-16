@@ -68,7 +68,7 @@
     A missing ref or failed snapshot is reported as an error; skipped tests
     are not shown as a verified count. Tests cover dirty checkouts, different
     revisions, unavailable refs, and skipped evidence.
-- **r5 (2026-12-16) [Active]:** Keep r4 behavior. Use the same selected-ref
+- **r5 (2026-12-16) [Superseded]:** Keep r4 behavior. Use the same selected-ref
   evidence for the summary, dependency graph, verified filter, and mainline
   status badges. Keep local readiness and local revisions clearly separate.
   - **Reason:** Verified decisions must look verified throughout the dashboard
@@ -81,6 +81,18 @@
     evidence is never marked verified. Different local revisions and blockers
     remain visible and clearly labeled. Tests cover these cases and the
     selected ref need not be named `main`.
+- **r6 (2026-12-16) [Active]:** Keep r5 behavior. Allow cross-module changes
+  to spec Markdown, the generated roadmap and its template, agent skill
+  instructions, `AGENTS.md`, and spec-governance tests. Other implementation
+  files remain limited to the selected module's owned or approved paths.
+  - **Reason:** A decision can require related spec and governance updates
+    without changing another module's implementation.
+  - **Acceptance Criteria:** The scope gate accepts those shared spec and
+    governance files for any module. It still rejects out-of-scope application
+    code, general tests, and executable governance scripts unless explicitly
+    approved. Decision validation, blocker checks, and acceptance-test
+    requirements remain in effect. Tests cover allowed files and rejected
+    implementation paths.
 
 ### D-02: Developer Spec Context and Commands
 
