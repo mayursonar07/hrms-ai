@@ -8,14 +8,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import ConfigurationError, get_settings
 from app.core.database import get_engine, get_session
-from app.core.lifespan import lifespan
+from app.main import app as application
 
 PASSWORD = "s3cret-pw-xyz"
 
 
-def test_missing_database_url_fails_clearly(clean_env: None) -> None:
+async def test_missing_database_url_fails_at_application_startup(
+    clean_env: None,
+) -> None:
     with pytest.raises(ConfigurationError, match="DATABASE_URL"):
-        get_settings()
+        async with application.router.lifespan_context(application):
+            pass
 
 
 @pytest.mark.parametrize(
@@ -46,14 +49,14 @@ async def test_startup_fails_on_bad_settings(
     monkeypatch.setenv("DATABASE_URL", f"mysql://u:{PASSWORD}@h/db")
 
     with pytest.raises(ConfigurationError) as exc_info:
-        async with lifespan(FastAPI()):
+        async with application.router.lifespan_context(application):
             pass
 
     assert PASSWORD not in str(exc_info.value)
 
 
 async def test_request_session_runs_query_and_closes(db_env: None) -> None:
-    app = FastAPI(lifespan=lifespan)
+    app = FastAPI(lifespan=application.router.lifespan_context)
     sessions: list[AsyncSession] = []
 
     @app.get("/one")
@@ -64,7 +67,7 @@ async def test_request_session_runs_query_and_closes(db_env: None) -> None:
         result = await session.execute(text("SELECT 1"))
         return {"value": result.scalar_one()}
 
-    async with lifespan(app):
+    async with app.router.lifespan_context(app):
         async with AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"
         ) as client:

@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 
-app = FastAPI(title="Agentic HRMS API", version="0.1.0")
+from app.core.lifespan import lifespan
+
+app = FastAPI(title="Agentic HRMS API", version="0.1.0", lifespan=lifespan)
 
 
 @app.get("/health", tags=["health"])
