@@ -19,6 +19,22 @@ permissions:
 jobs:
   generate:
     runs-on: ubuntu-latest
+    env:
+      TEST_DATABASE_URL: postgresql+asyncpg://hrms:ci-only@localhost:55432/hrms_test
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: hrms
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: hrms_test
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U hrms -d hrms_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
         with:
