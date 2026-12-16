@@ -2,7 +2,7 @@
 
 - **Status:** Active
 - **Depends On:** None
-- **Owned Paths:** `backend/app/core/`, `backend/alembic/`, `backend/alembic.ini`, `backend/docker/`, `backend/Dockerfile`, `docker-compose.yml`, `.env.example`, `backend/tests/platform_foundation/`
+- **Owned Paths:** `backend/app/core/`, `backend/app/main.py`, `backend/alembic/`, `backend/alembic.ini`, `backend/docker/`, `backend/Dockerfile`, `docker-compose.yml`, `.env.example`, `backend/tests/platform_foundation/`
 
 ## Decisions & Revisions
 
