@@ -29,6 +29,9 @@ usage() {
   echo "  gate <module-slug> <d-id>     Run spec scope gate (e.g. ./scripts/dev.sh gate platform-foundation D-01)"
   echo "  roadmap [--skip-tests]        Regenerate specs/dashboard.html roadmap"
   echo "  verify <module-slug> <d-id>   Run lint, tests, and spec gate in sequence"
+  echo "  context <module-slug> <d-id>  Print only the spec context needed for one decision"
+  echo "  setup [--recreate]            Create .venv (Python 3.12+) and install backend[dev]"
+  echo "  db-up | db-down               Start/remove the local test PostgreSQL (port 55432)"
   exit 1
 }
 
@@ -74,6 +77,68 @@ case "$CMD" in
     "$VENV_PYTEST" -c "$ROOT_DIR/pytest.ini"
     echo "==> 3. Running spec gate for $MODULE:$DECISION..."
     exec "$VENV_PY" "$ROOT_DIR/scripts/spec_gate.py" --module "$MODULE" --decision "$DECISION" "$@"
+    ;;
+  context)
+    if [[ $# -lt 2 ]]; then
+      echo "Error: context requires <module-slug> and <decision-id>"
+      exit 2
+    fi
+    exec "$VENV_PY" "$ROOT_DIR/scripts/spec_context.py" "$@"
+    ;;
+  setup)
+    VENV_DIR="$ROOT_DIR/.venv"
+    if [[ "${1:-}" == "--recreate" ]]; then
+      rm -rf "$VENV_DIR"
+    fi
+    if [[ -x "$VENV_DIR/bin/python" ]] && ! "$VENV_DIR/bin/python" -c 'import sys; sys.exit(sys.version_info < (3, 12))'; then
+      echo "Existing .venv is older than Python 3.12. Run: ./scripts/dev.sh setup --recreate"
+      exit 1
+    fi
+    if [[ ! -x "$VENV_DIR/bin/python" ]]; then
+      if command -v uv >/dev/null 2>&1; then
+        uv venv --python 3.12 "$VENV_DIR"
+      else
+        PY312="$(command -v python3.13 || command -v python3.12 || true)"
+        if [[ -z "$PY312" ]]; then
+          echo "Python 3.12+ not found. Install it or install uv (https://docs.astral.sh/uv/)."
+          exit 1
+        fi
+        "$PY312" -m venv "$VENV_DIR"
+      fi
+    fi
+    if command -v uv >/dev/null 2>&1; then
+      uv pip install --python "$VENV_DIR/bin/python" -e "$ROOT_DIR/backend[dev]"
+    else
+      "$VENV_DIR/bin/pip" install --disable-pip-version-check -e "$ROOT_DIR/backend[dev]"
+    fi
+    echo "Setup complete. Next: ./scripts/dev.sh db-up"
+    ;;
+  db-up)
+    # Separate from the compose dev database; the name must end in _test.
+    if ! docker info >/dev/null 2>&1; then
+      echo "Docker is not running. Start Docker Desktop and retry."
+      exit 1
+    fi
+    if docker ps -a --format '{{.Names}}' | grep -qx hrms-test-pg; then
+      docker start hrms-test-pg >/dev/null
+    else
+      docker run -d --name hrms-test-pg \
+        -e POSTGRES_USER=hrms -e POSTGRES_PASSWORD=hrms-local-only -e POSTGRES_DB=hrms_test \
+        -p 55432:5432 pgvector/pgvector:pg16 >/dev/null
+    fi
+    for _ in $(seq 1 30); do
+      if docker exec hrms-test-pg pg_isready -U hrms -d hrms_test >/dev/null 2>&1; then
+        echo "Test database ready: postgresql+asyncpg://hrms:hrms-local-only@localhost:55432/hrms_test"
+        exit 0
+      fi
+      sleep 1
+    done
+    echo "Test database did not become ready in 30s"
+    exit 1
+    ;;
+  db-down)
+    docker rm -f hrms-test-pg >/dev/null 2>&1 || true
+    echo "Test database removed."
     ;;
   *)
     echo "Unknown command: $CMD"

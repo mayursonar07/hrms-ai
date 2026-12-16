@@ -1,8 +1,32 @@
 import json
+import os
 import subprocess
 
 from scripts import generate_roadmap
 from scripts.spec_gate import decision_from_pr_event, validate
+from sqlalchemy import text
+from sqlalchemy.engine import make_url
+from sqlalchemy.ext.asyncio import create_async_engine
+
+
+async def test_evidence_database_is_available() -> None:
+    database_url = os.environ["TEST_DATABASE_URL"]
+    database_name = make_url(database_url).database
+    assert database_name and database_name.endswith("_test")
+    engine = create_async_engine(database_url)
+    try:
+        async with engine.connect() as connection:
+            assert await connection.scalar(text("SELECT current_database()")) == (
+                database_name
+            )
+            assert await connection.scalar(
+                text(
+                    "SELECT EXISTS (SELECT 1 FROM pg_available_extensions "
+                    "WHERE name = 'vector')"
+                )
+            )
+    finally:
+        await engine.dispose()
 
 
 def test_parse_module_extracts_active_revision_criteria_and_dependencies() -> None:

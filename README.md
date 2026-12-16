@@ -55,13 +55,28 @@ docker compose up --build
 3. Implement only an active decision, including tests and an auditable spec
    revision. Always keep the language in `spec.md` files (contracts, reasons,
    and acceptance criteria) simple and developer friendly.
-4. Run checks from the repository root:
+4. Start an isolated test database from the repository root:
 
    ```sh
+   docker run --name hrms-ci-test-db --rm -d \
+     -e POSTGRES_USER=hrms -e POSTGRES_PASSWORD=ci-only -e POSTGRES_DB=hrms_test \
+     -p 127.0.0.1:55432:5432 pgvector/pgvector:pg16
+   ```
+
+5. Run checks from the repository root:
+
+   ```sh
+   export TEST_DATABASE_URL=postgresql+asyncpg://hrms:ci-only@localhost:55432/hrms_test
    python -m pytest
    ruff check .
    python scripts/spec_gate.py --module auth-rbac --decision D-01
    ```
+
+   Tests require a running PostgreSQL instance with `pgvector` and a dedicated
+   database ending in `_test`. The example URL uses disposable local test
+   credentials; adjust it to match your test database. CI starts its own
+   isolated database. Stop the local test database with
+   `docker stop hrms-ci-test-db` when finished.
 
    Replace the example module and decision with the target contract. Use
    `--allow-path` for explicitly approved shared files.
