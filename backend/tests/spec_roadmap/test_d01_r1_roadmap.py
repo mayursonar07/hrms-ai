@@ -165,7 +165,7 @@ def test_module_spec_is_allowed_as_part_of_implementation_pr() -> None:
         [
             "specs/modules/auth-rbac/spec.md",
             "backend/app/modules/auth_rbac/model.py",
-            "backend/tests/auth_rbac/test_d01_r1_model.py",
+            "backend/tests/auth_rbac/test_d01_r2_model.py",
         ],
     )
 

@@ -7,7 +7,7 @@ def test_active_decision_allows_paths_owned_by_module() -> None:
         "D-01",
         [
             "backend/app/modules/auth_rbac/directory.py",
-            "backend/tests/auth_rbac/test_d01_r1_directory.py",
+            "backend/tests/auth_rbac/test_d01_r2_directory.py",
         ],
     )
 

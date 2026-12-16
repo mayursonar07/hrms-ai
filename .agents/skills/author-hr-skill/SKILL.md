@@ -17,7 +17,7 @@ Use this workflow to design and store plain-English Markdown playbooks in the `h
 Every HR Skill playbook must strictly adhere to the following invariants:
 
 1. **Role Scope & RBAC:**
-   - Skills must specify their allowed caller roles (`hr_admin`, `manager`, `employee`).
+   - Skills must specify their allowed caller job roles (one or more of `software_developer`, `software_tester`, `engineering_manager`, `engineering_head`, `hr_staff`, `hr_head`, `ceo`). A person may hold several; access is the union of their roles.
    - Tenant, employee, and manager scopes are enforced by PostgreSQL RLS and server-injected `current_user` in LangGraph config.
    - Never trust prompt-injected employee IDs, roles, or department claims.
 2. **Allowed Agent Tools:**
@@ -40,7 +40,7 @@ Format the skill content as clean, ordered Markdown:
 ```markdown
 # Skill: <Title>
 - **Slug:** <kebab-case-slug>
-- **Allowed Roles:** hr_admin, manager
+- **Allowed Roles:** hr_head, engineering_manager
 - **Description:** <One-sentence summary>
 
 ## Workflow Steps

@@ -10,7 +10,7 @@ Single source of truth for all AI tools (Copilot, Claude Code, Cursor, Codex).
   Pytest, Ruff. Agents: LangGraph + PostgreSQL checkpoints, OpenRouter.
 - Database: PostgreSQL 16+ with `pgvector` and row-level security (RLS).
 - Frontend: React, TypeScript, Vite, Tailwind CSS, shadcn/ui.
-- Identity (`user_id`, `role`, `department_id`) comes only from a verified JWT
+- Identity (`user_id`, `job_roles`, `department_id`) comes only from a verified JWT
   passed as server-created LangGraph config. Never trust identity in prompt text.
 - HR data is relational and deterministic. The model must not invent schema,
   authorize, or calculate authoritative HR metrics.

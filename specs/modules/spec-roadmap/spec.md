@@ -84,15 +84,26 @@
 - **r6 (2026-12-16) [Active]:** Keep r5 behavior. Allow cross-module changes
   to spec Markdown, the generated roadmap and its template, agent skill
   instructions, `AGENTS.md`, and spec-governance tests. Other implementation
-  files remain limited to the selected module's owned or approved paths.
-  - **Reason:** A decision can require related spec and governance updates
-    without changing another module's implementation.
-  - **Acceptance Criteria:** The scope gate accepts those shared spec and
-    governance files for any module. It still rejects out-of-scope application
-    code, general tests, and executable governance scripts unless explicitly
+  files remain limited to the selected module's owned or approved paths. The
+  dashboard story and role explanations use the job roles from `auth-rbac`
+  D-01 r2 instead of `employee`, `manager`, and `hr_admin`. It explains that
+  everyone is an employee who can hold several job roles, names the roles and
+  their scope (including that `ceo`, `hr_head`, and `engineering_head` have a
+  single holder, only the `ceo` assigns roles, and `hr_staff` reads only
+  attendance and leave), and still says database roles and permissions are
+  not checked.
+  - **Reason:** Allow related specification and governance updates without
+    changing another module's implementation, and keep the dashboard aligned
+    with the approved access model.
+  - **Acceptance Criteria:** The scope gate accepts shared spec and governance
+    files for any module. It still rejects out-of-scope application code,
+    general tests, and executable governance scripts unless explicitly
     approved. Decision validation, blocker checks, and acceptance-test
-    requirements remain in effect. Tests cover allowed files and rejected
-    implementation paths.
+    requirements remain in effect. The dashboard names the new job roles,
+    their story tasks and scope, and no longer names `manager` or `hr_admin` as
+    roles. It shows the identity decision's current evidence. Tests cover
+    allowed files, rejected implementation paths, role explanations, and the
+    r5 evidence cases.
 
 ### D-02: Developer Spec Context and Commands
 
