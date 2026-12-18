@@ -29,7 +29,11 @@ Never run bare `python3`/`pytest`; use `./scripts/dev.sh` (uses `.venv`, sets
 |---|---|
 | `./scripts/dev.sh setup [--recreate]` | Create `.venv` (Python 3.12+) and install `backend[dev]` |
 | `./scripts/dev.sh db-up` / `db-down` | Start/remove the test PostgreSQL (`localhost:55432/hrms_test`) |
-| `./scripts/dev.sh context <module> <D-ID>` | Print only the spec context for one decision |
+| `./scripts/dev.sh context <module> <D-ID>` | Print active-only spec context for one decision (`--history` for old revisions) |
+| `./scripts/dev.sh route "<prompt>"` | Rank the top impacted decisions for a prompt without loading full specs |
+| `./scripts/dev.sh impact [<mod> <D-ID>\|--git-diff REF]` | Show downstream blast radius, stale UI sync pins, and regression tests |
+| `./scripts/dev.sh index` | Regenerate compact `specs/INDEX.json` decision router |
+| `./scripts/dev.sh api-types` | Export FastAPI OpenAPI schema to `frontend/src/lib/api/` |
 | `./scripts/dev.sh test [pytest-args]` | Run tests |
 | `./scripts/dev.sh lint` | Ruff |
 | `./scripts/dev.sh gate <module> <D-ID>` | Scope gate |
@@ -43,18 +47,24 @@ ends in `_test`. Override with `TEST_DATABASE_URL`.
 
 ## Spec workflow
 
-1. **Pre-flight:** run `./scripts/dev.sh context <module> <D-ID>`. Read
-   `specs/SPEC.md` or full specs only if that output is not enough.
+1. **Pre-flight:** run `./scripts/dev.sh route "<prompt>"` (or inspect
+   `specs/INDEX.json`) to pinpoint the impacted decision, then run
+   `./scripts/dev.sh context <module> <D-ID>` and `./scripts/dev.sh impact <module> <D-ID>`.
+   Read `specs/SPEC.md` or full specs only if that output is not enough.
 2. **Stop** if a blocking open question affects the module or a dependency, or
    a dependency contract is missing. Propose a spec revision instead.
 3. **Scope:** edit only the module's `Owned Paths`. Expanding scope needs
    approval and a spec update.
 4. **History:** never delete revisions. Supersede an active revision with
    `r<N+1>`, with a reason and acceptance criteria, before changing behavior.
-5. **Tests:** `backend/tests/<module-test-dir>/test_dXX_rY*.py` (decision `XX`,
-   active revision `Y`). A decision is verified only when these tests pass on a
-   clean `main`; never report it done before that.
-6. **PR:** the description has exactly one line `Spec-Decision: <module>:<D-ID>`.
+   When a backend contract changes, run `./scripts/dev.sh api-types` and check
+   `./scripts/dev.sh impact` for stale `@rN` UI pins.
+5. **Tests:** backend `backend/tests/<module-test-dir>/test_dXX_rY*.py`,
+   frontend `frontend/src/.../dXX_rY*.test.tsx` (decision `XX`, active
+   revision `Y`). A decision is verified only when these tests pass on a clean
+   `main`; never report it done before that.
+6. **PR:** the description has one line `Spec-Decision: <module>:<D-ID>` per
+   decision. A combined PR may list several decisions, all in one module.
 
 Definition of done: acceptance criteria have tests; `./scripts/dev.sh verify`
 passes; `npm run build` passes when the frontend changed.

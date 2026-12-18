@@ -31,3 +31,10 @@
   - **Acceptance Criteria:** Tests verify chunk-to-source traceability and
     that failed extraction is reported rather than silently treated as a
     successful ingestion.
+
+### D-04: Policy Browser, Upload, and Cited Search UI
+
+- **r1 (2026-12-18) [Active]:** Inside `frontend/src/features/policy-vault/`, provide a searchable policy vault that defaults to `active`, effective policy versions, displays each excerpt alongside its document title, version, effective date, and source clause or page citation, and lets authorized users upload PDF or Markdown policies with visible ingestion and extraction status (reporting failures clearly rather than showing success).
+  - **Upstream:** `policy-vault:D-01@r1`, `policy-vault:D-02@r1`, `policy-vault:D-03@r1`, `frontend-foundation:D-01@r1`, `frontend-foundation:D-02@r1`, `frontend-foundation:D-03@r1`
+  - **Reason:** Ensures every user sees trustworthy, cited HR policies and prevents unverified or failed document uploads from looking active.
+  - **Acceptance Criteria:** Tests in `frontend/src/features/policy-vault/__tests__/d04_r1*.test.tsx` verify active-only default filtering, citation metadata rendering on search results, capability-gated upload controls, and explicit error display when ingestion extraction fails.

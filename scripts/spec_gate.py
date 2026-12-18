@@ -132,6 +132,7 @@ def is_shared_spec_path(path: str) -> bool:
             "backend/tests/test_spec_gate.py",
             "scripts/templates/dashboard.template.html",
             "specs/dashboard.html",
+            "specs/INDEX.json",
         }
         or (
             len(parts) == 4
@@ -197,31 +198,62 @@ def validate(
         ),
         None,
     )
-    if active_revision and test_directory:
-        test_directory_prefix = test_directory + "/"
-        implementation_changed = any(
-            path_is_allowed(path, contract.owned_paths)
-            and not path.replace("\\", "/").startswith("backend/tests/")
-            for path in paths
-        )
+    frontend_dirs = tuple(
+        path.rstrip("/")
+        for path in contract.owned_paths
+        if path.startswith("frontend/")
+    )
+    if active_revision and (test_directory or frontend_dirs):
         decision_number = decision.lower().replace("-", "")
         revision_number = active_revision.removeprefix("r")
-        expected_prefix = f"test_{decision_number}_r{revision_number}"
-        has_decision_test = any(
-            path.replace("\\", "/").startswith(test_directory_prefix)
-            and Path(path).name.startswith(expected_prefix)
-            and Path(path).suffix == ".py"
+        backend_changed = any(
+            path_is_allowed(path, contract.owned_paths)
+            and not path.replace("\\", "/").startswith("backend/tests/")
+            and not path.replace("\\", "/").startswith("frontend/")
             for path in paths
         )
-        if implementation_changed and not has_decision_test:
-            errors.append(
-                "Implementation changes must include an acceptance test in "
-                f"{test_directory_prefix}{expected_prefix}*.py"
+        frontend_changed = any(
+            path_is_allowed(path, contract.owned_paths)
+            and path.replace("\\", "/").startswith("frontend/")
+            and "__tests__" not in path.replace("\\", "/")
+            and ".test." not in Path(path).name
+            for path in paths
+        )
+        if backend_changed and test_directory:
+            test_directory_prefix = test_directory + "/"
+            expected_prefix = f"test_{decision_number}_r{revision_number}"
+            has_decision_test = any(
+                path.replace("\\", "/").startswith(test_directory_prefix)
+                and Path(path).name.startswith(expected_prefix)
+                and Path(path).suffix == ".py"
+                for path in paths
             )
+            if not has_decision_test:
+                errors.append(
+                    "Implementation changes must include an acceptance test in "
+                    f"{test_directory_prefix}{expected_prefix}*.py"
+                )
+        if frontend_changed and frontend_dirs:
+            expected_fe_prefix = f"{decision_number}_r{revision_number}"
+            has_fe_test = any(
+                path_is_allowed(path, frontend_dirs)
+                and Path(path).name.startswith(expected_fe_prefix)
+                and ".test.ts" in Path(path).name
+                for path in paths
+            )
+            if not has_fe_test:
+                errors.append(
+                    "Frontend implementation changes must include an acceptance test "
+                    f"matching {expected_fe_prefix}*.test.tsx inside owned frontend paths"
+                )
     return errors
 
 
-def decision_from_pr_event(event_path: Path) -> tuple[str, str]:
+def decisions_from_pr_event(event_path: Path) -> tuple[str, tuple[str, ...]]:
+    """Return the module and the decisions declared in the PR body.
+
+    A PR may declare one decision or several, but all must be in one module
+    and none may repeat."""
     try:
         event = json.loads(event_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
@@ -231,12 +263,21 @@ def decision_from_pr_event(event_path: Path) -> tuple[str, str]:
         r"(?m)^\s*Spec-Decision:\s*([a-z0-9-]+)\s*:\s*(D-\d+)\s*$",
         body,
     )
-    if len(matches) != 1:
+    if not matches:
         raise ValueError(
-            "Pull request body must contain exactly one line in the form "
+            "Pull request body must contain at least one line in the form "
             "`Spec-Decision: <module-slug>:<D-ID>`."
         )
-    return matches[0]
+    modules = {module for module, _ in matches}
+    if len(modules) > 1:
+        raise ValueError(
+            "Spec-Decision lines must all name the same module; found: "
+            + ", ".join(sorted(modules))
+        )
+    decisions = tuple(decision for _, decision in matches)
+    if len(set(decisions)) != len(decisions):
+        raise ValueError("Spec-Decision lines must not repeat a decision.")
+    return matches[0][0], decisions
 
 
 def main() -> int:
@@ -246,7 +287,11 @@ def main() -> int:
         choices=sorted(path.name for path in MODULES_DIR.iterdir() if path.is_dir()),
         help="Target module slug",
     )
-    parser.add_argument("--decision", help="Decision ID, for example D-01")
+    parser.add_argument(
+        "--decision",
+        action="append",
+        help="Decision ID, for example D-01; repeat for a combined PR",
+    )
     parser.add_argument(
         "--from-pr-event",
         action="store_true",
@@ -271,16 +316,22 @@ def main() -> int:
             if not event_path_value:
                 raise ValueError("GITHUB_EVENT_PATH is not set")
             event_path = Path(event_path_value)
-            module, decision = decision_from_pr_event(event_path)
+            module, decisions = decisions_from_pr_event(event_path)
         else:
             if not args.module or not args.decision:
                 parser.error("--module and --decision are required without --from-pr-event")
-            module, decision = args.module, args.decision
+            module, decisions = args.module, tuple(args.decision)
 
         if module not in {path.name for path in MODULES_DIR.iterdir() if path.is_dir()}:
             raise ValueError(f"Unknown module: {module}")
         paths = changed_files(args.base)
-        errors = validate(module, decision, paths, tuple(args.allow_path))
+        errors = list(
+            dict.fromkeys(
+                error
+                for decision in decisions
+                for error in validate(module, decision, paths, tuple(args.allow_path))
+            )
+        )
     except (OSError, subprocess.CalledProcessError) as error:
         print(f"spec_gate: {error}", file=sys.stderr)
         return 2
@@ -295,7 +346,7 @@ def main() -> int:
         return 1
 
     print(
-        f"Spec gate passed for {module} {decision} "
+        f"Spec gate passed for {module} {', '.join(decisions)} "
         f"({len(paths)} changed paths)."
     )
     return 0

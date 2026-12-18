@@ -41,6 +41,7 @@ business calculations.
 | Module | Responsibility | Depends on |
 |---|---|---|
 | `platform-foundation` | Shared configuration, database connection, migrations, health checks, and local/test database environment | — |
+| `frontend-foundation` | Shared React portal shell, routing, capability-driven auth context, typed API client, and frontend test conventions | — |
 | `auth-rbac` | Identity, job roles (a person can hold several), permissions, departments, employee directory, reporting lines, audit trail | `platform-foundation` |
 | `time-logs` | Attendance entries, work mode, approval and leave state | `auth-rbac`, `policy-vault` |
 | `policy-vault` | Versioned policy documents and semantic/citation search | `auth-rbac` |

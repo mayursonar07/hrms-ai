@@ -30,6 +30,10 @@ usage() {
   echo "  roadmap [--skip-tests]        Regenerate specs/dashboard.html roadmap"
   echo "  verify <module-slug> <d-id>   Run lint, tests, and spec gate in sequence"
   echo "  context <module-slug> <d-id>  Print only the spec context needed for one decision"
+  echo "  index                         Regenerate compact specs/INDEX.json router"
+  echo "  route \"<prompt>\" [args]       Rank minimal impacted decisions for a prompt"
+  echo "  impact [<mod> <d-id>|--git-diff REF]  Show downstream impact, UI sync, and regression tests"
+  echo "  api-types                     Export FastAPI OpenAPI schema to frontend/src/lib/api/"
   echo "  jira-batches                  Group cached In Progress Jira items into implementation batches"
   echo "  jira-spec-align --issues FILE [--base REF]  Compare specs with a Jira snapshot"
   echo "  setup [--recreate]            Create .venv (Python 3.12+) and install backend[dev]"
@@ -63,7 +67,26 @@ case "$CMD" in
     exec "$VENV_PY" "$ROOT_DIR/scripts/spec_gate.py" --module "$MODULE" --decision "$DECISION" "$@"
     ;;
   roadmap)
-    exec "$VENV_PY" "$ROOT_DIR/scripts/generate_roadmap.py" "$@"
+    "$VENV_PY" "$ROOT_DIR/scripts/generate_roadmap.py" "$@"
+    "$VENV_PY" "$ROOT_DIR/scripts/spec_intel.py" index >/dev/null
+    ;;
+  index)
+    exec "$VENV_PY" "$ROOT_DIR/scripts/spec_intel.py" index "$@"
+    ;;
+  route)
+    exec "$VENV_PY" "$ROOT_DIR/scripts/spec_intel.py" route "$@"
+    ;;
+  impact)
+    exec "$VENV_PY" "$ROOT_DIR/scripts/spec_intel.py" impact "$@"
+    ;;
+  api-types)
+    mkdir -p "$ROOT_DIR/frontend/src/lib/api"
+    "$VENV_PY" -c 'import json; from pathlib import Path; from app.main import app; p = Path("frontend/src/lib/api/openapi.json"); p.write_text(json.dumps(app.openapi(), indent=2) + "\n", encoding="utf-8"); print(f"Wrote {p}")'
+    if [[ -x "$ROOT_DIR/frontend/node_modules/.bin/openapi-typescript" ]]; then
+      "$ROOT_DIR/frontend/node_modules/.bin/openapi-typescript" "$ROOT_DIR/frontend/src/lib/api/openapi.json" -o "$ROOT_DIR/frontend/src/lib/api/schema.d.ts"
+    else
+      echo "Note: install openapi-typescript in frontend/ to emit frontend/src/lib/api/schema.d.ts"
+    fi
     ;;
   jira-batches)
     exec "$VENV_PY" "$ROOT_DIR/scripts/jira_batches.py" "$@"

@@ -49,3 +49,10 @@
   LLM.
   - **Acceptance Criteria:** Unit tests verify totals and balances for the
     supported attendance and leave records.
+
+### D-04: Attendance Entry, Totals, and Scoped Approval Inbox UI
+
+- **r1 (2026-12-18) [Active]:** Inside `frontend/src/features/time-logs/`, provide employees a check-in/check-out form with `office`, `remote`, and `field` work modes, read-only deterministic totals and leave balances, and a seven-day edit-window notice. Provide an approval inbox gated by attendance/leave `approve` capability that lists only server-scoped pending entries (`direct_reports`, `subtree`, or `all`), disables self-approval, keeps `hr_staff` strictly read-only, and exposes an audited override control only when override capability is present (`hr_head`, `ceo`).
+  - **Upstream:** `time-logs:D-01@r1`, `time-logs:D-02@r2`, `time-logs:D-03@r1`, `frontend-foundation:D-01@r1`, `frontend-foundation:D-02@r1`, `frontend-foundation:D-03@r1`
+  - **Reason:** Connects attendance recording, deterministic balances, and multi-level approval workflows to one capability-driven screen without client-side calculations.
+  - **Acceptance Criteria:** Tests in `frontend/src/features/time-logs/__tests__/d04_r1*.test.tsx` verify work-mode validation, seven-day cutoff state, read-only view for `hr_staff` capability sets, absence of self-approval actions, scoped approval/override dispatch, and exact rendering of server-calculated totals.
