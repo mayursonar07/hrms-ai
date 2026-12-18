@@ -11,7 +11,8 @@ Use this workflow before committing changes or opening a pull request to ensure 
 
 1. Check changed files using `git status`.
 2. Identify the single module and decision being implemented (e.g., `auth-rbac:D-01`).
-   - Every implementation PR must target **exactly one** module decision.
+   - Every implementation PR targets one module. It may cover one decision or
+     several, with one `Spec-Decision` line each.
 
 ## 2. Verify Acceptance Test Evidence
 

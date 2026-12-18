@@ -73,3 +73,17 @@
   and action approvals are auditable.
   - **Acceptance Criteria:** Tests validate report output schemas, CSV escaping,
     and actor attribution in the audit trail.
+
+### D-05: Scoped HR Assistant Chat and Human Approval UI
+
+- **r1 (2026-12-18) [Active]:** Inside `frontend/src/features/chat/`, provide the HR assistant conversation workspace backed by server-verified identity (never passing user IDs or roles from client state as authority). When the agent pauses on a LangGraph `interrupt()` for a mutation or external notification, render a clear pending-action review card showing proposed changes and allow Approve or Reject actions only when the user holds the matching `approve` capability and is not the requester.
+  - **Upstream:** `agent-skills-engine:D-01@r2`, `agent-skills-engine:D-02@r2`, `frontend-foundation:D-01@r1`, `frontend-foundation:D-02@r1`, `frontend-foundation:D-03@r1`
+  - **Reason:** Makes durable human-in-the-loop approvals transparent and safe while keeping policy and tool authorization strictly server-side.
+  - **Acceptance Criteria:** Tests in `frontend/src/features/chat/__tests__/d05_r1*.test.tsx` verify that chat requests omit client-asserted role fields, cited policy/data responses render cleanly, pending `interrupt()` approval cards show proposed payloads, and Approve/Reject buttons are disabled or hidden for the requester and unauthorized users.
+
+### D-06: Dynamic HR Skills Runner and Structured Reports UI
+
+- **r1 (2026-12-18) [Active]:** Inside `frontend/src/features/hr-skills/` and `frontend/src/features/compliance-reports/`, provide a catalog of HR-authored dynamic skills filtered by server-permitted job roles, a schema-driven runner that collects validated inputs without bespoke per-workflow UI pages, and a structured report viewer with safe CSV export for authorized users.
+  - **Upstream:** `agent-skills-engine:D-03@r2`, `agent-skills-engine:D-04@r1`, `frontend-foundation:D-01@r1`, `frontend-foundation:D-02@r1`, `frontend-foundation:D-03@r1`
+  - **Reason:** Lets HR introduce new dynamic workflows through `hr_skills` data rather than custom React screens, minimizing ongoing UI maintenance.
+  - **Acceptance Criteria:** Tests in `frontend/src/features/hr-skills/__tests__/d06_r1*.test.tsx` and `frontend/src/features/compliance-reports/__tests__/d06_r1*.test.tsx` verify role-filtered skill listing, dynamic input rendering and validation error display, structured report table rendering, and CSV download triggering without client-side formula-injection bugs.

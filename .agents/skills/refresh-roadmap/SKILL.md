@@ -11,14 +11,24 @@ Use this workflow after changing any `specs/modules/*/spec.md`, `specs/SPEC.md`,
 
 ## 1. Regenerate
 
-Run from the repository root:
+Always use `./scripts/dev.sh` (never bare `python` or `pytest`).
 
-```sh
-python scripts/generate_roadmap.py
-```
+### Pre-flight (database and sandbox)
+
+Full verification runs acceptance tests on `main`, including PostgreSQL-backed tests (`localhost:55432`). If PostgreSQL is not running or is unreachable, `generate_roadmap.py` marks DB-backed decisions as `tests_failing`, still exits `0`, and overwrites `specs/dashboard.html` with false failures.
+
+1. Ensure the test database is running:
+   ```sh
+   ./scripts/dev.sh db-up
+   ```
+2. Run the roadmap generator from the repository root:
+   ```sh
+   ./scripts/dev.sh roadmap
+   ```
+3. **Agent / sandbox note:** If `./scripts/dev.sh roadmap` prints `Mainline acceptance tests failed or could not run` with `PermissionError: [Errno 1] Operation not permitted` (loopback port `55432` blocked by the sandbox) or a database connection error, **do not** leave the overwritten `specs/dashboard.html` as the final result—re-run `./scripts/dev.sh roadmap` outside the sandbox (`BypassSandbox: true`, after ensuring `db-up` is running) so DB-backed tests can connect and report real verification status.
 
 Options:
-- `--skip-tests` — quick refresh that does not run the test suite.
+- `--skip-tests` — quick structural refresh that does not run the test suite (use when you only need dependency/spec updates without test evidence).
 - `--ref <branch>` — read evidence from another ref. The default is `main`.
 - `--output <path>` — write somewhere other than `specs/dashboard.html`.
 
@@ -45,4 +55,4 @@ Do not report a decision as done unless the dashboard shows it as Verified.
 
 - A module is missing: check its `spec.md` has `# Module:`, `Depends On`, `Owned Paths` (including a `backend/tests/...` path), and `### D-XX:` headings with an `[Active]` revision.
 - Dependencies are missing: they must be written as `` `module-slug` (D-01, D-02) `` in `Depends On`.
-- Run the parser tests: `python -m pytest backend/tests/spec_roadmap`.
+- Run the parser tests: `./scripts/dev.sh test backend/tests/spec_roadmap`.

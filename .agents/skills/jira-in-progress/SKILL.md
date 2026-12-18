@@ -48,8 +48,8 @@ For each batch, follow `implement-spec` once for the whole batch:
 2. Skip items that are `waiting` or `blocked`; report them.
 3. Implement all ready items together, then run one
    `./scripts/dev.sh verify <module> <D-ID>` per decision.
-4. One PR per decision (`Spec-Decision: <module>:<D-ID>` exactly once). Do not
-   mix decisions in one PR.
+4. One `Spec-Decision: <module>:<D-ID>` line per decision. Prefer one PR per
+   decision; a combined PR may list several decisions, but only from one module.
 5. Do not transition Jira items unless the user asks.
 
 ## 4. Dashboard

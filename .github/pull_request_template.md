@@ -1,6 +1,6 @@
 ## Spec contract
 
-<!-- Use exactly one module and decision per implementation PR. -->
+<!-- One line per decision. A combined PR may list several decisions, all in one module. -->
 Spec-Decision: <module-slug>:<D-ID>
 
 If this PR changes behavior beyond the active revision, append the next

@@ -2,7 +2,7 @@
 
 - **Status:** Active
 - **Depends On:** None
-- **Owned Paths:** `scripts/generate_roadmap.py`, `scripts/templates/`, `scripts/spec_gate.py`, `scripts/spec_context.py`, `scripts/dev.sh`, `backend/tests/spec_roadmap/`, `backend/tests/test_spec_gate.py`, `.github/workflows/`, `.github/pull_request_template.md`, `.github/copilot-instructions.md`, `.claude/skills`, `AGENTS.md`, `.agents/skills/`, `README.md`, `specs/SPEC.md`, `.gitignore`
+- **Owned Paths:** `scripts/generate_roadmap.py`, `scripts/templates/`, `scripts/spec_gate.py`, `scripts/spec_context.py`, `scripts/spec_intel.py`, `scripts/dev.sh`, `specs/INDEX.json`, `backend/tests/spec_roadmap/`, `backend/tests/test_spec_gate.py`, `.github/workflows/`, `.github/pull_request_template.md`, `.github/copilot-instructions.md`, `.claude/skills`, `AGENTS.md`, `.agents/skills/`, `README.md`, `specs/SPEC.md`, `.gitignore`
 
 ## Decisions & Revisions
 
@@ -81,7 +81,7 @@
     evidence is never marked verified. Different local revisions and blockers
     remain visible and clearly labeled. Tests cover these cases and the
     selected ref need not be named `main`.
-- **r6 (2026-12-16) [Active]:** Keep r5 behavior. Allow cross-module changes
+- **r6 (2026-12-16) [Superseded]:** Keep r5 behavior. Allow cross-module changes
   to spec Markdown, the generated roadmap and its template, agent skill
   instructions, `AGENTS.md`, and spec-governance tests. Other implementation
   files remain limited to the selected module's owned or approved paths. The
@@ -104,6 +104,18 @@
     roles. It shows the identity decision's current evidence. Tests cover
     allowed files, rejected implementation paths, role explanations, and the
     r5 evidence cases.
+- **r7 (2026-12-16) [Active]:** Keep r6 behavior. A pull request may declare
+  one decision or several. Add one `Spec-Decision: <module>:<D-ID>` line per
+  decision. All lines must name the same module, and a decision may not
+  repeat. The gate checks every declared decision.
+  - **Reason:** Closely related decisions, such as one module's identity,
+    access, and audit work, are often built and reviewed together.
+  - **Acceptance Criteria:** The gate accepts one or more `Spec-Decision`
+    lines in one module. It rejects a PR with none, lines from different
+    modules, or a repeated decision. Each declared decision is checked for an
+    active revision, acceptance criteria, blockers, changed-path scope, and its
+    own `test_dXX_rY*.py` file when implementation changes. Tests cover single
+    and combined declarations and each rejection.
 
 ### D-02: Developer Spec Context and Commands
 
@@ -152,3 +164,9 @@
     unrelated Jira content and workflow fields, verifies saved edits, and
     separates local branch revisions from verified mainline evidence. It does
     not create, transition, or delete issues without a separate user request.
+
+### D-05: Token-Efficient Context Routing and Impact Analysis
+
+- **r1 (2026-12-18) [Active]:** Generate a compact decision index (`specs/INDEX.json`) from all module specs and expose `./scripts/dev.sh route "<prompt>"` and `./scripts/dev.sh impact [<module> <D-ID> | --git-diff <ref>]`. `spec_context.py` omits `[Superseded]` revisions by default (available with `--history`) and prints downstream impacts. Downstream UI or dependent decisions may pin upstream contracts with `Upstream: <module>:<D-ID>@rN`; when an upstream active revision moves ahead, `impact` flags the stale pin as needing UI/upstream sync and lists only the affected regression test patterns (`backend/tests/.../test_dXX_rY*.py` and `frontend/.../dXX_rY*.test.tsx`).
+  - **Reason:** Keeps agent context loading minimal as specs grow, prevents backend-to-frontend drift, and focuses regression testing on the exact impacted slice.
+  - **Acceptance Criteria:** Tests verify compact `INDEX.json` generation, prompt intent routing to impacted decisions, active-only pruning in `spec_context.py` (with `--history` opt-in), downstream blast-radius walking, `@rN` stale-pin detection, selective backend and frontend regression patterns, and `spec_gate.py` support for `specs/INDEX.json` and frontend decision tests.

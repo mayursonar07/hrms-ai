@@ -46,3 +46,10 @@
   LLM.
   - **Acceptance Criteria:** Unit tests verify score calculations against
     documented inputs and edge cases before any score is exposed.
+
+### D-04: KRA Cycles, Self-Assessment, and Rating UI
+
+- **r1 (2026-12-18) [Active]:** Inside `frontend/src/features/kras/`, provide a Q1–Q4 review-cycle selector (pending OQ-02), an employee view to inspect assigned KRAs/KPIs and submit self-assessments, a capability-gated review view for scoped direct reports or subtree (`engineering_manager`, `engineering_head`, `hr_head`, `ceo`) to submit ratings while blocking self-rating, and a read-only deterministic score breakdown computed by the backend.
+  - **Upstream:** `kras-performance:D-01@r1`, `kras-performance:D-02@r2`, `kras-performance:D-03@r1`, `frontend-foundation:D-01@r1`, `frontend-foundation:D-02@r1`, `frontend-foundation:D-03@r1`
+  - **Reason:** Surfaces KRA tracking and scoped reviews while guaranteeing performance scores are never calculated or guessed in browser code.
+  - **Acceptance Criteria:** Tests in `frontend/src/features/kras/__tests__/d04_r1*.test.tsx` verify cycle filtering, self-assessment submission for own records, absence of rating controls on own records or when rating capability is missing (e.g., `hr_staff`), and verbatim display of backend-calculated scores.

@@ -3,7 +3,7 @@ import os
 import subprocess
 
 from scripts import generate_roadmap
-from scripts.spec_gate import decision_from_pr_event, validate
+from scripts.spec_gate import decisions_from_pr_event, validate
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
@@ -142,7 +142,7 @@ def test_render_html_embeds_data_without_closing_json_script() -> None:
     }
 
 
-def test_pr_event_requires_exactly_one_spec_decision(tmp_path) -> None:
+def test_pr_event_reads_a_single_spec_decision(tmp_path) -> None:
     event_path = tmp_path / "event.json"
     event_path.write_text(
         json.dumps(
@@ -155,7 +155,7 @@ def test_pr_event_requires_exactly_one_spec_decision(tmp_path) -> None:
         encoding="utf-8",
     )
 
-    assert decision_from_pr_event(event_path) == ("auth-rbac", "D-02")
+    assert decisions_from_pr_event(event_path) == ("auth-rbac", ("D-02",))
 
 
 def test_module_spec_is_allowed_as_part_of_implementation_pr() -> None:

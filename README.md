@@ -139,8 +139,9 @@ Run roadmap UI regression tests with:
 These check evidence states, graph colors, filters, navigation, and the story
 in a headless browser. They do not replace manual visual or accessibility review.
 
-Implementation pull requests must declare exactly one decision in their
-description, for example:
+Implementation pull requests declare their decision in the description, one
+line per decision (a combined PR lists several decisions from one module), for
+example:
 
 ```text
 Spec-Decision: auth-rbac:D-01
