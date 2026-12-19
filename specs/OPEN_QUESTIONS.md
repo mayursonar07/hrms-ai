@@ -66,6 +66,6 @@ clear, and developer-friendly language.
     hybrid-compliance rule changes? Define the rule representation, access,
     effective dates, and whether or how historical results are recalculated.
   - **Default Assumption:** The approved half-day office-day rule in
-    `policy-vault:D-01@r2` applies until a later governed decision changes it.
+    `time-logs:D-03@r2` applies until a later governed decision changes it.
     Do not claim that runtime configuration or historical recalculation is
     available before its contract is defined and implemented.
