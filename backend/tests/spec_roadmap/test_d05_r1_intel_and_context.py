@@ -131,6 +131,11 @@ def test_context_prunes_superseded_revisions_by_default() -> None:
 
 def test_spec_gate_supports_index_and_frontend_decision_tests() -> None:
     assert spec_gate.is_shared_spec_path("specs/INDEX.json")
+    contract = spec_gate.parse_module_contract(
+        ROOT / "specs/modules/frontend-foundation/spec.md"
+    )
+    active_revision = contract.active_revisions["D-01"]
+    assert active_revision is not None
 
     missing_fe_test = spec_gate.validate(
         "frontend-foundation",
@@ -147,7 +152,7 @@ def test_spec_gate_supports_index_and_frontend_decision_tests() -> None:
         "D-01",
         [
             "frontend/src/App.tsx",
-            "frontend/src/__tests__/d01_r1_shell.test.tsx",
+            f"frontend/src/__tests__/d01_{active_revision}_shell.test.tsx",
         ],
     )
     assert valid_fe_change == []

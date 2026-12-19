@@ -47,7 +47,7 @@ def test_shared_paths_do_not_bypass_decision_or_blocker_checks() -> None:
     assert any("not defined" in error for error in validate("auth-rbac", "D-99", paths))
     assert any(
         "Blocking open questions" in error
-        for error in validate("time-logs", "D-01", paths)
+        for error in validate("agent-skills-engine", "D-01", paths)
     )
 
 
