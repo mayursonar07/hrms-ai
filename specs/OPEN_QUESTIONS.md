@@ -37,3 +37,9 @@ clear, and developer-friendly language.
   - **Question:** How is the `ceo` role handed over to a new person?
   - **Default Assumption:** The `ceo` is seeded and cannot be changed through
     the app. Other single-holder roles are transferred by the `ceo`.
+
+- **[OQ-07] | Modules:** `frontend-foundation` | **Owner:** Product
+  - **Question:** Should the keyboard assistance entry point also provide
+    global navigation commands?
+  - **Default Assumption:** Open supported assistance only; do not add global
+    navigation commands until a later decision defines them.
