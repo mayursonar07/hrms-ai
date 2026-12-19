@@ -1,4 +1,4 @@
-from scripts.spec_gate import path_is_allowed, validate
+from scripts.spec_gate import ROOT, blocking_modules, path_is_allowed, validate
 
 
 def test_active_decision_allows_paths_owned_by_module() -> None:
@@ -15,8 +15,11 @@ def test_active_decision_allows_paths_owned_by_module() -> None:
 
 
 def test_blocking_question_blocks_target_and_dependency() -> None:
-    for module, decision in (("time-logs", "D-01"), ("policy-vault", "D-01")):
-        errors = validate(module, decision, [])
+    blocked_modules = sorted(blocking_modules(ROOT / "specs/OPEN_QUESTIONS.md"))
+    assert blocked_modules
+
+    for module in blocked_modules:
+        errors = validate(module, "D-01", [])
 
         assert any("Blocking open questions" in error for error in errors)
 
