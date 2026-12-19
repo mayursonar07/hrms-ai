@@ -2,7 +2,7 @@
 
 - **Status:** Active
 - **Depends On:** None
-- **Owned Paths:** `frontend/package.json`, `frontend/index.html`, `frontend/vite.config.ts`, `frontend/tsconfig.json`, `frontend/src/App.tsx`, `frontend/src/main.tsx`, `frontend/src/style.css`, `frontend/src/components/`, `frontend/src/lib/`, `frontend/src/__tests__/`, `backend/tests/frontend_foundation/`
+- **Owned Paths:** `frontend/package.json`, `frontend/package-lock.json`, `frontend/components.json`, `frontend/index.html`, `frontend/vite.config.ts`, `frontend/tsconfig.json`, `frontend/src/App.tsx`, `frontend/src/main.tsx`, `frontend/src/style.css`, `frontend/src/components/`, `frontend/src/lib/`, `frontend/src/__tests__/`, `frontend/e2e/`, `frontend/playwright.config.ts`, `backend/tests/frontend_foundation/`
 
 ## Decisions & Revisions
 
@@ -37,9 +37,13 @@
 
 ### D-04: Frontend Verification and Acceptance Test Convention
 
-- **r1 (2026-12-18) [Active]:** Every frontend decision has Vitest + React Testing Library acceptance tests named `dXX_rY*.test.tsx` (matching backend's `test_dXX_rY*.py` convention) inside the owning `frontend/src/__tests__/` or `frontend/src/features/<feature>/__tests__/` folder, verified alongside `npm run build`.
+- **r1 (2026-12-18) [Superseded]:** Every frontend decision has Vitest + React Testing Library acceptance tests named `dXX_rY*.test.tsx` (matching backend's `test_dXX_rY*.py` convention) inside the owning `frontend/src/__tests__/` or `frontend/src/features/<feature>/__tests__/` folder, verified alongside `npm run build`.
   - **Reason:** Ensures UI behavior and capability guards have deterministic, decision-linked regression proof and supports selective test execution during impact analysis.
   - **Acceptance Criteria:** Tests run deterministically without network access using mocked API responses matching `schema.d.ts`, test filenames map 1-to-1 to active decision revisions, and `npm run build` succeeds with zero TypeScript errors.
+
+- **r2 (2026-12-19) [Active]:** Keep the r1 Vitest + React Testing Library convention. Also add a few browser tests with Playwright for journeys jsdom cannot prove (narrow screens, keyboard shortcuts, redirects). Playwright specs are named `dXX_rY*.spec.ts` and live in `frontend/e2e/`. They run against the Vite dev server with every API call mocked, so they need no backend or network.
+  - **Reason:** Component tests cannot prove real browser behavior such as viewport changes and keyboard shortcuts, and a small browser suite catches these cheaply.
+  - **Acceptance Criteria:** One command runs the Playwright specs headless with no backend; spec filenames map 1-to-1 to active decision revisions; all API calls are mocked with data matching `schema.d.ts`; Vitest tests still run without network; and `npm run build` succeeds with zero TypeScript errors.
 
 ### D-05: Shared Context and Review Primitives
 

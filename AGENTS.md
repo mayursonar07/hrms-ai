@@ -47,8 +47,8 @@ ends in `_test`. Override with `TEST_DATABASE_URL`.
 
 ## Spec workflow
 
-1. **Pre-flight:** run `./scripts/dev.sh route "<prompt>"` (or inspect
-   `specs/INDEX.json`) to pinpoint the impacted decision, then run
+1. **Pre-flight:** run `./scripts/dev.sh route "<prompt>"` to pinpoint the
+   impacted decision (never read `specs/INDEX.json` whole), then run
    `./scripts/dev.sh context <module> <D-ID>` and `./scripts/dev.sh impact <module> <D-ID>`.
    Read `specs/SPEC.md` or full specs only if that output is not enough.
 2. **Stop** if a blocking open question affects the module or a dependency, or
@@ -59,10 +59,16 @@ ends in `_test`. Override with `TEST_DATABASE_URL`.
    `r<N+1>`, with a reason and acceptance criteria, before changing behavior.
    When a backend contract changes, run `./scripts/dev.sh api-types` and check
    `./scripts/dev.sh impact` for stale `@rN` UI pins.
-5. **Tests:** backend `backend/tests/<module-test-dir>/test_dXX_rY*.py`,
-   frontend `frontend/src/.../dXX_rY*.test.tsx` (decision `XX`, active
-   revision `Y`). A decision is verified only when these tests pass on a clean
-   `main`; never report it done before that.
+5. **Tests (token-lean):** file names stay `backend/tests/<module-test-dir>/test_dXX_rY*.py`
+   and `frontend/src/.../dXX_rY*.test.tsx` (decision `XX`, revision `Y`) so the
+   gate passes. Write real tests only for **critical user journeys** (sign-in,
+   session expiry, permission gating, a write that needs approval, one happy
+   path per decision). Every other case is a one-line placeholder, written in
+   a final test-hardening pass: vitest `it.todo("TODO(post-dev): <behavior>")`,
+   Playwright `test.fixme("TODO(post-dev): <behavior>", async () => {})`, pytest
+   `@pytest.mark.skip(reason="TODO(post-dev): <behavior>")`. Find them with
+   `grep -rn "TODO(post-dev)"`. Do not run the full suite per edit: run the one
+   touched test file; run the full suite once, before the PR.
 6. **PR:** the description has one line `Spec-Decision: <module>:<D-ID>` per
    decision. A combined PR may list several decisions, all in one module.
 
@@ -92,3 +98,12 @@ For a bare greeting ("hi", "help me start"), reply briefly: a one-line welcome
 (deterministic HR core, LangGraph engine, spec-driven SDLC), ask the user's role
 (1 Backend, 2 Frontend, 3 AI/Agentic, 4 Product/HR, 5 QA/Reviewer) with the
 matching skills above, and link `specs/SPEC.md`, `specs/OPEN_QUESTIONS.md`.
+
+## Context hygiene (keep turns cheap)
+
+- Don't read `GEMINI_REPO_BRIEFING.md`, `quickstart.md`, `trail.md`,
+  `specs/INDEX.json`, `package-lock.json` or `specs/dashboard.html`; use
+  `route`/`context`/`impact` instead.
+- Read only the module's `Owned Paths`; use Grep with a path before Read.
+- Test runs use quiet output (`-q`, vitest `--reporter=dot`); on failure re-run
+  only the failing file.

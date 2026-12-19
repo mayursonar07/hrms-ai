@@ -116,3 +116,23 @@ async def _has_privileged_role(session: AsyncSession, ctx: RequestContext) -> bo
         {"roles": sorted(ctx.job_roles)},
     )
     return bool(result.scalar_one())
+
+
+async def capabilities(session: AsyncSession, ctx: RequestContext) -> list[dict]:
+    """What the caller may do, for the portal: widest scope per area and action."""
+    result = await session.execute(
+        text(
+            "SELECT area, action, scope FROM role_permissions "
+            "WHERE job_role = ANY(:roles)"
+        ),
+        {"roles": sorted(ctx.job_roles)},
+    )
+    widest: dict[tuple[str, str], str] = {}
+    for area, action, scope in result:
+        key = (area, action)
+        if key not in widest or SCOPE_ORDER[scope] > SCOPE_ORDER[widest[key]]:
+            widest[key] = scope
+    return [
+        {"area": a, "action": act, "scope": sc}
+        for (a, act), sc in sorted(widest.items())
+    ]

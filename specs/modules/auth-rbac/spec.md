@@ -106,6 +106,13 @@
     more; self-approval is rejected; a role change takes effect on the next
     request; and the database layer blocks out-of-scope rows even if the
     application check is skipped.
+  - **Follow-up (frontend-foundation):** `GET /auth-rbac/me` currently returns
+    only `user_id`, `job_roles`, and `department_id`. The portal also needs the
+    employee's capabilities (`area`, `action`, `scope`). Until the endpoint
+    returns them, the portal adds a temporary baseline in
+    `frontend/src/lib/mockSession.ts`. When capabilities ship: run
+    `./scripts/dev.sh api-types`, make the portal session use the real response
+    and delete `mockSession.ts`.
 
 ### D-03: Audit Trail
 
@@ -145,3 +152,64 @@
   - **Reason:** Aligns the directory UI with the revised shell and
     capability-driven scope display without changing permissions.
   - **Acceptance Criteria:** Tests in `frontend/src/features/auth/__tests__/d04_r2*.test.tsx` retain r1 checks and verify persona labels cannot grant directory or role-management access.
+
+### D-05: Username and Password Login, Sessions, and Account Creation
+
+- **r1 (2026-12-20) [Active]:** People sign in with a username and password and
+  get a short-lived access token. The token proves who they are (D-02); it does
+  not replace the job-role checks.
+  - **Accounts:** A login account belongs to one employee: a unique lowercase
+    username (3-64 characters: `a-z`, `0-9`, `.`, `_`, `-`) and a password
+    hash. Passwords are at least 12 characters. They are stored only as a salted
+    scrypt hash, never in plain text, logs, audit events, or API responses.
+  - **Creating accounts:** Only holders of `directory:write` (the `ceo`) can
+    create an account. `POST /auth-rbac/employees` accepts an optional
+    `username` and `temporary_password` (both or neither). `PUT
+    /auth-rbac/employees/{id}/credentials` adds a login to an existing employee
+    or resets it. A temporary password forces a change at first sign-in; until
+    it is changed the only calls allowed are `me`, `logout`, and
+    `change-password`. A reset also ends all of that person's sessions.
+  - **Sign in:** `POST /auth-rbac/login` returns `access_token` (a 15-minute
+    JWT), `expires_in`, and `must_change_password`. It also sets a `HttpOnly`,
+    `SameSite=Strict` cookie holding an opaque refresh token. A wrong username,
+    wrong password, terminated employee, or employee with no active job role
+    all get the same `401 Invalid username or password`. After 5 wrong
+    passwords in a row the account is locked for 15 minutes (`429`); a correct
+    login clears the counter.
+  - **Sessions:** Each login creates a session that lasts at most 8 hours. The
+    server stores only a hash of the refresh token. `POST /auth-rbac/refresh`
+    swaps the cookie for a new one and returns a new access token. Reusing an
+    already-swapped refresh token ends the session. `POST /auth-rbac/logout`
+    ends the session and clears the cookie. An access token tied to an ended
+    session is rejected on the next request. `POST /auth-rbac/change-password`
+    needs the current password and ends the person's other sessions.
+  - **Audit:** Login success and failure (for a known employee), logout,
+    password change, and account create or reset are audit events (D-03). The
+    unknown-username case is not recorded because there is no actor.
+  - **Portal:** `GET /auth-rbac/me` also returns the caller's capabilities
+    (`area`, `action`, `scope`), as planned in D-02. The sign-in page uses
+    username and password, renews the access token once on a `401`, and signs
+    out on the server. A "People" page lets a person with `directory:write`
+    create an employee and an account. The temporary
+    `frontend/src/lib/mockSession.ts` is removed. The sign-in flow touches the
+    `frontend-foundation` files `Login.tsx`, `session.tsx`, `api/client.ts`.
+  - **Dev tooling:** `./scripts/dev.sh seed-demo` creates one demo account per
+    job role (local databases only). `./scripts/dev.sh migrate` runs the
+    database migrations.
+  - **Reason:** The portal only accepted a hand-made token, and there was no way
+    to create accounts. Short access tokens plus server-side sessions give real
+    sign-out and quick revocation without trusting the browser.
+  - **Acceptance Criteria:** Tests in `backend/tests/auth_rbac/test_d05_r1*.py`
+    and `frontend/src/features/auth/__tests__/d05_r1*.test.tsx` verify: a correct login
+    returns a token that `me` accepts and a refresh cookie that is `HttpOnly`;
+    wrong password, unknown user, and terminated employee give the same `401`;
+    the 5th wrong password locks the account and a locked account rejects the
+    right password; the password is never stored or returned in plain text and
+    never appears in audit events; refresh rotates the token and reusing the old
+    one ends the session; logout makes the old access token fail; a temporary
+    password blocks everything except `me`, `logout`, and `change-password`
+    until changed; only `directory:write` holders can create or reset accounts;
+    duplicate usernames and short passwords are rejected; `me` returns
+    capabilities as a union across roles; the sign-in page posts username and
+    password and the client renews once on `401`; and the People page is hidden
+    without the `directory:write` capability.
