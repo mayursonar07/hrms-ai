@@ -34,7 +34,10 @@ def test_context_reports_dependencies_and_blockers() -> None:
     result = run_context("agent-skills-engine", "D-01")
 
     assert result.returncode == 1
-    assert "Depends On: auth-rbac, time-logs, policy-vault, kras-performance" in result.stdout
+    assert (
+        "Depends On: auth-rbac, time-logs, policy-vault, kras-performance"
+        in result.stdout
+    )
     assert "## Dependency auth-rbac:" in result.stdout
     assert "## Dependency time-logs:" in result.stdout
     assert "## Dependency policy-vault:" in result.stdout
