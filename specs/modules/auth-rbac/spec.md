@@ -132,7 +132,16 @@
 
 ### D-04: Employee Directory, Org Tree, and Role Management UI
 
-- **r1 (2026-12-18) [Active]:** Inside `frontend/src/features/auth/`, provide the sign-in flow, employee directory view, reporting-line org view, and job-role management panel. Directory fields and actions obey server-returned capabilities from `/auth/me`; role assignment and single-holder transfers (`hr_head`, `engineering_head`) appear only when the user holds role-assignment capability (`ceo`), never show `ceo` reassignment in the app (see OQ-05), and surface clear server validation errors on cycle or reporting-line violations.
+- **r1 (2026-12-18) [Superseded]:** Inside `frontend/src/features/auth/`, provide the sign-in flow, employee directory view, reporting-line org view, and job-role management panel. Directory fields and actions obey server-returned capabilities from `/auth/me`; role assignment and single-holder transfers (`hr_head`, `engineering_head`) appear only when the user holds role-assignment capability (`ceo`), never show `ceo` reassignment in the app (see OQ-05), and surface clear server validation errors on cycle or reporting-line violations.
   - **Upstream:** `auth-rbac:D-01@r2`, `auth-rbac:D-02@r2`, `auth-rbac:D-03@r2`, `frontend-foundation:D-01@r1`, `frontend-foundation:D-02@r1`, `frontend-foundation:D-03@r1`
   - **Reason:** Gives employees, managers, HR, and the CEO a capability-safe UI over the multi-role directory without duplicating RBAC logic in the browser.
   - **Acceptance Criteria:** Tests in `frontend/src/features/auth/__tests__/d04_r1*.test.tsx` verify directory rendering from typed API responses, hiding role-assignment controls when capability is absent, rendering multi-role badges and atomic single-holder transfer confirmation when authorized, and displaying clear API validation errors without leaking secrets.
+
+- **r2 (2026-12-19) [Active]:** Keep all r1 sign-in, directory, reporting-line,
+  role-management, and authorization behavior in the revised shared shell.
+  Personas are examples only; directory controls use server capabilities,
+  not persona labels, including for employees with multiple job roles.
+  - **Upstream:** `auth-rbac:D-01@r2`, `auth-rbac:D-02@r2`, `auth-rbac:D-03@r2`, `frontend-foundation:D-01@r2`, `frontend-foundation:D-02@r2`, `frontend-foundation:D-03@r1`
+  - **Reason:** Aligns the directory UI with the revised shell and
+    capability-driven scope display without changing permissions.
+  - **Acceptance Criteria:** Tests in `frontend/src/features/auth/__tests__/d04_r2*.test.tsx` retain r1 checks and verify persona labels cannot grant directory or role-management access.

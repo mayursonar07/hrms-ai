@@ -31,13 +31,18 @@ def test_context_reports_active_decision_without_unrelated_blockers() -> None:
 
 
 def test_context_reports_dependencies_and_blockers() -> None:
-    result = run_context("time-logs", "D-01")
+    result = run_context("agent-skills-engine", "D-01")
 
     assert result.returncode == 1
-    assert "Depends On: auth-rbac, policy-vault" in result.stdout
+    assert (
+        "Depends On: auth-rbac, time-logs, policy-vault, kras-performance"
+        in result.stdout
+    )
     assert "## Dependency auth-rbac:" in result.stdout
+    assert "## Dependency time-logs:" in result.stdout
     assert "## Dependency policy-vault:" in result.stdout
-    assert "[OQ-01]" in result.stdout
+    assert "## Dependency kras-performance:" in result.stdout
+    assert "[OQ-06]" in result.stdout
     assert "STOP: blocking questions affect:" in result.stdout
 
 
