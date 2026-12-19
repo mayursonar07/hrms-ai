@@ -38,6 +38,9 @@ usage() {
   echo "  jira-spec-align --issues FILE [--base REF]  Compare specs with a Jira snapshot"
   echo "  setup [--recreate]            Create .venv (Python 3.12+) and install backend[dev]"
   echo "  db-up | db-down               Start/remove the local test PostgreSQL (port 55432)"
+  echo "  migrate                       Apply database migrations (alembic upgrade head)"
+  echo "  seed-demo [--password PW]     Create one demo login per job role (local DB only)"
+  echo "  backend                       Migrate, then run the API on :8000 with local defaults"
   exit 1
 }
 
@@ -170,6 +173,25 @@ case "$CMD" in
   db-down)
     docker rm -f hrms-test-pg >/dev/null 2>&1 || true
     echo "Test database removed."
+    ;;
+  migrate|seed-demo|backend)
+    # Local defaults match docker-compose.yml; set the variables to override.
+    export DATABASE_URL="${DATABASE_URL:-postgresql+asyncpg://hrms:hrms-local-only@localhost:5432/hrms}"
+    export JWT_SECRET="${JWT_SECRET:-local-dev-only-secret-change-me-0123456789}"
+    cd "$ROOT_DIR/backend"
+    VENV_BIN="$ROOT_DIR/.venv/bin"
+    case "$CMD" in
+      migrate)
+        exec "$VENV_BIN/alembic" upgrade head
+        ;;
+      seed-demo)
+        exec "$VENV_PY" -m app.modules.auth_rbac.demo_seed "$@"
+        ;;
+      backend)
+        "$VENV_BIN/alembic" upgrade head
+        exec "$VENV_BIN/uvicorn" app.main:app --reload --port 8000
+        ;;
+    esac
     ;;
   *)
     echo "Unknown command: $CMD"

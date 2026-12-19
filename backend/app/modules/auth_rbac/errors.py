@@ -33,3 +33,11 @@ class SingleHolderError(AuthRbacError):
 
 class LastCeoError(AuthRbacError):
     status_code = 409
+
+
+class AccountLockedError(AuthRbacError):
+    status_code = 429
+
+
+class UsernameTakenError(AuthRbacError):
+    status_code = 409

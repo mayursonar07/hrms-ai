@@ -6,7 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.auth_rbac import audit, directory
+from app.modules.auth_rbac import accounts, audit, directory
 from app.modules.auth_rbac.directory import Employee, RoleDef
 from app.modules.auth_rbac.errors import (
     AuthRbacError,
@@ -100,8 +100,15 @@ async def create_employee(
     job_roles: list[str],
     department_id: UUID | None = None,
     employment_status: str = "active",
+    username: str | None = None,
+    temporary_password: str | None = None,
 ) -> Employee:
     await authorize(session, ctx, "directory", "write", None, {"op": "create"})
+    if (username is None) != (temporary_password is None):
+        await session.rollback()
+        raise DirectoryValidationError(
+            "Send both username and temporary_password, or neither"
+        )
 
     async def work() -> Employee:
         roles = await directory.load_role_defs(session)
@@ -133,6 +140,19 @@ async def create_employee(
             outcome="allowed",
             detail={"before": [], "after": sorted(set(job_roles))},
         )
+        if username is not None and temporary_password is not None:
+            login_name = await accounts.write_credentials(
+                session, employee_id, username, temporary_password
+            )
+            await audit.record(
+                session,
+                ctx,
+                action="credentials.set",
+                area="directory",
+                target_employee_id=employee_id,
+                outcome="allowed",
+                detail={"username": login_name},
+            )
         return await _require_employee(session, employee_id)
 
     return await _run(session, work)  # type: ignore[return-value]

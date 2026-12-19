@@ -13,15 +13,21 @@ from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
-from app.modules.auth_rbac.errors import AuthenticationError
+from app.modules.auth_rbac.errors import AuthenticationError, ForbiddenError
 
 APP_DB_ROLE = "hrms_app"
+# Until a temporary password is changed, only these calls work.
+PASSWORD_CHANGE_PATHS = frozenset(
+    {"/auth-rbac/me", "/auth-rbac/logout", "/auth-rbac/change-password"}
+)
 
 
 class AuthSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     jwt_secret: str = Field(min_length=32)
+    # Set COOKIE_SECURE=true when the site is served over HTTPS.
+    cookie_secure: bool = False
 
 
 @lru_cache
@@ -36,6 +42,8 @@ class RequestContext:
     user_id: UUID
     job_roles: frozenset[str]
     department_id: UUID | None = None
+    session_id: UUID | None = None
+    must_change_password: bool = False
 
 
 _BIND_SQL = (
@@ -112,5 +120,37 @@ async def get_request_context(
     roles = await load_job_roles(session, user_id)
     if row is None or row.employment_status == "terminated" or not roles:
         raise AuthenticationError("Invalid or expired credentials")
+
+    # Tokens from a sign-in carry a session id; ending the session ends the token.
+    session_id: UUID | None = None
+    if claims.get("sid") is not None:
+        try:
+            session_id = UUID(str(claims["sid"]))
+        except ValueError:
+            raise AuthenticationError("Invalid or expired credentials") from None
+        live = (
+            await session.execute(
+                text(
+                    "SELECT 1 FROM auth_sessions WHERE id = :s AND employee_id = :e "
+                    "AND revoked_at IS NULL AND expires_at > now()"
+                ),
+                {"s": session_id, "e": user_id},
+            )
+        ).first()
+        if live is None:
+            raise AuthenticationError("Invalid or expired credentials")
+
+    must_change = (
+        await session.execute(
+            text(
+                "SELECT must_change_password FROM employee_credentials "
+                "WHERE employee_id = :e"
+            ),
+            {"e": user_id},
+        )
+    ).scalar()
+    if must_change and request.url.path not in PASSWORD_CHANGE_PATHS:
+        raise ForbiddenError("Password change required")
+
     await bind_identity(session, user_id)
-    return RequestContext(user_id, roles, department_id)
+    return RequestContext(user_id, roles, department_id, session_id, bool(must_change))
