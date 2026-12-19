@@ -1,39 +1,38 @@
-const modules = [
-  "Employee directory",
-  "Time and attendance",
-  "Policy vault",
-  "KRA and performance",
-  "HR assistant",
-];
+import { Route, Routes } from "react-router-dom";
+import { Home } from "@/components/Home";
+import { ChangePassword } from "@/features/auth/ChangePassword";
+import { Login } from "@/components/Login";
+import { Shell } from "@/components/Shell";
+import { ErrorState } from "@/components/State";
+import { RequireAuth, RequireCapability } from "@/components/guards";
+import { featureRoutes } from "@/lib/features";
 
 export default function App() {
   return (
-    <main className="shell">
-      <header className="topbar">
-        <a className="brand" href="/" aria-label="Agentic HRMS home">
-          <span className="brand-mark">H</span>
-          <span>People<span className="brand-accent">Desk</span></span>
-        </a>
-        <span className="environment">Development scaffold</span>
-      </header>
-      <section className="welcome">
-        <p className="eyebrow">PEOPLE OPERATIONS</p>
-        <h1>One place for your people.</h1>
-        <p className="intro">
-          The HRMS foundation is ready. Product workflows will be added against
-          their approved module specifications.
-        </p>
-        <div className="module-grid">
-          {modules.map((module, index) => (
-            <article className="module-card" key={module}>
-              <span className="module-index">0{index + 1}</span>
-              <h2>{module}</h2>
-              <span className="module-status">Specification scaffolded</span>
-            </article>
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/change-password" element={<ChangePassword />} />
+      <Route element={<RequireAuth />}>
+        <Route element={<Shell />}>
+          <Route index element={<Home />} />
+          {featureRoutes.map(({ path, element, capability }) => (
+            <Route
+              key={path}
+              path={path}
+              element={
+                capability ? (
+                  <RequireCapability {...capability} fallback={<ErrorState message="You do not have access to this page." />}>
+                    {element}
+                  </RequireCapability>
+                ) : (
+                  element
+                )
+              }
+            />
           ))}
-        </div>
-      </section>
-      <footer>Agentic HRMS · Secure by design, guided by specifications.</footer>
-    </main>
+          <Route path="*" element={<ErrorState message="Page not found." />} />
+        </Route>
+      </Route>
+    </Routes>
   );
 }

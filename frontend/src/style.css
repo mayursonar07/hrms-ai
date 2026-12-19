@@ -1,149 +1,45 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
-:root {
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", sans-serif;
-  color: #17243b;
-  background: #f5f7fb;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
 }
 
-* {
-  box-sizing: border-box;
+:root {
+  --background: oklch(0.985 0.002 250);
+  --foreground: oklch(0.21 0.03 260);
+  --card: oklch(1 0 0);
+  --muted: oklch(0.96 0.005 250);
+  --muted-foreground: oklch(0.5 0.02 255);
+  --primary: oklch(0.45 0.18 265);
+  --primary-foreground: oklch(0.98 0 0);
+  --secondary: oklch(0.96 0.01 265);
+  --secondary-foreground: oklch(0.3 0.05 265);
+  --accent: oklch(0.95 0.02 265);
+  --accent-foreground: oklch(0.3 0.08 265);
+  --destructive: oklch(0.577 0.245 27);
+  --border: oklch(0.92 0.005 250);
+  --input: oklch(0.92 0.005 250);
+  --ring: oklch(0.6 0.15 265);
 }
 
 body {
-  margin: 0;
-  min-width: 320px;
-}
-
-.shell {
-  max-width: 1180px;
-  min-height: 100vh;
-  margin: 0 auto;
-  padding: 0 36px;
-  display: flex;
-  flex-direction: column;
-}
-
-.topbar {
-  height: 82px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid #e4e9f1;
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 11px;
-  color: inherit;
-  font-size: 16px;
-  font-weight: 750;
-  letter-spacing: -0.04em;
-  text-decoration: none;
-}
-
-.brand-mark {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border-radius: 11px;
-  background: #4559d8;
-  color: white;
-  font-size: 17px;
-}
-
-.brand-accent {
-  color: #4559d8;
-}
-
-.environment {
-  border: 1px solid #dfe5f0;
-  border-radius: 999px;
-  background: #fff;
-  color: #68758c;
-  font-size: 12px;
-  padding: 7px 12px;
-}
-
-.welcome {
-  flex: 1;
-  padding: 92px 0 72px;
-}
-
-.eyebrow {
-  margin: 0 0 16px;
-  color: #4559d8;
-  font-size: 11px;
-  font-weight: 750;
-  letter-spacing: 0.16em;
-}
-
-h1 {
-  max-width: 680px;
-  margin: 0;
-  font-size: clamp(40px, 6vw, 66px);
-  letter-spacing: -0.065em;
-  line-height: 1.04;
-}
-
-.intro {
-  max-width: 570px;
-  margin: 20px 0 46px;
-  color: #68758c;
-  font-size: 17px;
-  line-height: 1.7;
-}
-
-.module-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 14px;
-}
-
-.module-card {
-  min-height: 142px;
-  padding: 20px;
-  border: 1px solid #e3e8f1;
-  border-radius: 14px;
-  background: white;
-  box-shadow: 0 5px 20px rgb(31 48 78 / 3%);
-}
-
-.module-index {
-  color: #8793a7;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.module-card h2 {
-  margin: 18px 0 13px;
-  font-size: 15px;
-  letter-spacing: -0.02em;
-}
-
-.module-status {
-  color: #78859a;
-  font-size: 11px;
-}
-
-footer {
-  padding: 22px 0;
-  border-top: 1px solid #e4e9f1;
-  color: #8793a7;
-  font-size: 12px;
-}
-
-@media (max-width: 520px) {
-  .shell {
-    padding: 0 20px;
-  }
-
-  .welcome {
-    padding: 66px 0 48px;
-  }
+  @apply bg-background text-foreground antialiased;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
 }
