@@ -49,7 +49,17 @@
 
 ### D-04: KRA Cycles, Self-Assessment, and Rating UI
 
-- **r1 (2026-12-18) [Active]:** Inside `frontend/src/features/kras/`, provide a Q1–Q4 review-cycle selector (pending OQ-02), an employee view to inspect assigned KRAs/KPIs and submit self-assessments, a capability-gated review view for scoped direct reports or subtree (`engineering_manager`, `engineering_head`, `hr_head`, `ceo`) to submit ratings while blocking self-rating, and a read-only deterministic score breakdown computed by the backend.
+- **r1 (2026-12-18) [Superseded]:** Inside `frontend/src/features/kras/`, provide a Q1–Q4 review-cycle selector (pending OQ-02), an employee view to inspect assigned KRAs/KPIs and submit self-assessments, a capability-gated review view for scoped direct reports or subtree (`engineering_manager`, `engineering_head`, `hr_head`, `ceo`) to submit ratings while blocking self-rating, and a read-only deterministic score breakdown computed by the backend.
   - **Upstream:** `kras-performance:D-01@r1`, `kras-performance:D-02@r2`, `kras-performance:D-03@r1`, `frontend-foundation:D-01@r1`, `frontend-foundation:D-02@r1`, `frontend-foundation:D-03@r1`
   - **Reason:** Surfaces KRA tracking and scoped reviews while guaranteeing performance scores are never calculated or guessed in browser code.
   - **Acceptance Criteria:** Tests in `frontend/src/features/kras/__tests__/d04_r1*.test.tsx` verify cycle filtering, self-assessment submission for own records, absence of rating controls on own records or when rating capability is missing (e.g., `hr_staff`), and verbatim display of backend-calculated scores.
+
+- **r2 (2026-12-19) [Active]:** Keep the r1 cycle, self-assessment, scoped
+  rating, self-rating restriction, and server-calculated score behavior. Show
+  authorized check-in and review information as workspace cards. A guided AI
+  draft action requires a separate defined assistant contract; it must not be
+  treated as an existing rating or score calculation.
+  - **Upstream:** `kras-performance:D-01@r1`, `kras-performance:D-02@r2`, `kras-performance:D-03@r1`, `frontend-foundation:D-01@r2`, `frontend-foundation:D-02@r2`, `frontend-foundation:D-03@r1`
+  - **Reason:** Organizes review work while preserving server-side scope and
+    deterministic scoring.
+  - **Acceptance Criteria:** Tests in `frontend/src/features/kras/__tests__/d04_r2*.test.tsx` retain r1 checks and verify cards contain only server-returned, authorized review data.
